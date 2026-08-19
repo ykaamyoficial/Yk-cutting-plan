@@ -1,0 +1,24 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Um pedido de corte (linear ou de chapas), persistido como JSON para
+// espelhar exatamente CuttingOrder/SheetCuttingOrder do frontend
+// (src/domain/cutting/types.ts e src/domain/sheet-cutting/types.ts),
+// sem duplicar o modelo relacional dos planos aqui no v1.
+model Order {
+  id         String   @id
+  type       String
+  ownerToken String
+  name       String
+  payload    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([ownerToken])
+}

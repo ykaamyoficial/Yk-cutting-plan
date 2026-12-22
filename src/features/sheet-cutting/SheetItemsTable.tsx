@@ -26,10 +26,13 @@ interface SheetItemRowProps {
   onFocused: () => void
   onUpdateItem: (partial: Partial<Omit<SheetCuttingItem, 'id'>>) => void
   onRemoveItem: () => void
+  onEnterOnLastField: () => void
 }
 
-function SheetItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemoveItem }: SheetItemRowProps) {
+function SheetItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemoveItem, onEnterOnLastField }: SheetItemRowProps) {
   const widthInputRef = useRef<HTMLInputElement>(null)
+  const lengthInputRef = useRef<HTMLInputElement>(null)
+  const quantityInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (autoFocus) {
@@ -57,8 +60,10 @@ function SheetItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemo
         unit="mm"
         ariaLabel="Largura da peça"
         error={errors?.widthError}
+        onEnter={() => lengthInputRef.current?.focus()}
       />
       <NumberField
+        ref={lengthInputRef}
         value={item.lengthMm}
         onChange={(value) => onUpdateItem({ lengthMm: value })}
         placeholder="0"
@@ -66,14 +71,17 @@ function SheetItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemo
         unit="mm"
         ariaLabel="Comprimento da peça"
         error={errors?.lengthError}
+        onEnter={() => quantityInputRef.current?.focus()}
       />
       <NumberField
+        ref={quantityInputRef}
         value={item.quantity}
         onChange={(value) => onUpdateItem({ quantity: value })}
         placeholder="0"
         min={1}
         ariaLabel="Quantidade"
         error={errors?.quantityError}
+        onEnter={onEnterOnLastField}
       />
       <IconButton icon={<Trash2 size={16} />} label="Remover medida" variant="danger" onClick={onRemoveItem} />
       {errors?.fitError && <p className="item-row__fit-error">{errors.fitError}</p>}
@@ -110,7 +118,7 @@ export function SheetItemsTable({
       ) : (
         <div className="items-table__rows">
           <AnimatePresence initial={false}>
-            {items.map((item) => (
+            {items.map((item, index) => (
               <SheetItemRow
                 key={item.id}
                 item={item}
@@ -119,15 +127,21 @@ export function SheetItemsTable({
                 onFocused={onAutoFocusHandled}
                 onUpdateItem={(partial) => onUpdateItem(item.id, partial)}
                 onRemoveItem={() => onRemoveItem(item.id)}
+                onEnterOnLastField={() => {
+                  if (index === items.length - 1) onAddItem()
+                }}
               />
             ))}
           </AnimatePresence>
         </div>
       )}
 
-      <Button variant="secondary" icon={<Plus size={16} />} onClick={onAddItem} className="items-table__add">
-        Adicionar medida
-      </Button>
+      <div className="items-table__footer">
+        <Button variant="secondary" icon={<Plus size={16} />} onClick={onAddItem} className="items-table__add">
+          Adicionar medida
+        </Button>
+        <span className="items-table__hint">Dica: aperte Enter na quantidade para ir para a próxima medida.</span>
+      </div>
     </div>
   )
 }

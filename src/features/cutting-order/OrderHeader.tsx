@@ -1,14 +1,25 @@
-import { FileText, Ruler } from 'lucide-react'
+import { FilePlus2, FileText, Ruler } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 
 interface OrderHeaderProps {
   orderName: string
   onOrderNameChange: (value: string) => void
   canGenerateReport: boolean
   onGenerateReport: () => void
+  onStartNewOrder: () => void
 }
 
-export function OrderHeader({ orderName, onOrderNameChange, canGenerateReport, onGenerateReport }: OrderHeaderProps) {
+export function OrderHeader({
+  orderName,
+  onOrderNameChange,
+  canGenerateReport,
+  onGenerateReport,
+  onStartNewOrder,
+}: OrderHeaderProps) {
+  const [confirmNewOpen, setConfirmNewOpen] = useState(false)
+
   return (
     <>
       <header className="app-header">
@@ -32,7 +43,12 @@ export function OrderHeader({ orderName, onOrderNameChange, canGenerateReport, o
       </header>
 
       <div className="card order-card">
-        <p className="order-card__eyebrow">Ordem de corte</p>
+        <div className="order-card__header">
+          <p className="order-card__eyebrow">Ordem de corte</p>
+          <Button variant="secondary" icon={<FilePlus2 size={16} />} onClick={() => setConfirmNewOpen(true)}>
+            Nova ordem
+          </Button>
+        </div>
         <label className="field" htmlFor="order-name">
           <span className="field__label">Nome da ordem</span>
           <div className="form-control-wrapper">
@@ -46,8 +62,23 @@ export function OrderHeader({ orderName, onOrderNameChange, canGenerateReport, o
             />
           </div>
         </label>
-        <p className="order-card__hint">Use um nome para identificar este relatório.</p>
+        <p className="order-card__hint">
+          Use um nome para identificar este relatório. Seu trabalho fica salvo neste navegador automaticamente.
+        </p>
       </div>
+
+      <ConfirmDialog
+        open={confirmNewOpen}
+        title="Começar uma nova ordem?"
+        description="Todos os planos de barras e de chapas desta ordem serão apagados. Gere o relatório antes se precisar dele."
+        confirmLabel="Apagar e começar"
+        destructive
+        onConfirm={() => {
+          setConfirmNewOpen(false)
+          onStartNewOrder()
+        }}
+        onCancel={() => setConfirmNewOpen(false)}
+      />
     </>
   )
 }

@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { optimizeSheetCut } from '../../domain/sheet-cutting/optimizeSheetCut'
 import { validateSheetPlan } from '../../domain/sheet-cutting/validation'
 import type { SheetCutItem, SheetCuttingItem, SheetCuttingOrder, SheetCuttingPlan } from '../../domain/sheet-cutting/types'
 import { createId } from '../../shared/utils/id'
+import { isOrderLike, usePersistentState } from '../../shared/hooks/usePersistentState'
 
 /** Merges rows that share the same width×height into one measure with a summed quantity, same as the linear module's item normalization. */
 function normalizeItems(
@@ -57,7 +57,7 @@ function invalidateIfCalculated(plan: SheetCuttingPlan): SheetCuttingPlan {
 }
 
 export function useSheetCuttingOrder() {
-  const [order, setOrder] = useState<SheetCuttingOrder>(createEmptyOrder)
+  const [order, setOrder] = usePersistentState<SheetCuttingOrder>('sheet-order', createEmptyOrder, (value): value is SheetCuttingOrder => isOrderLike(value))
 
   function updatePlan(planId: string, mutate: (plan: SheetCuttingPlan) => SheetCuttingPlan) {
     setOrder((prev) => ({
@@ -105,6 +105,11 @@ export function useSheetCuttingOrder() {
     updatePlan(planId, (plan) =>
       invalidateIfCalculated({ ...plan, items: plan.items.filter((item) => item.id !== itemId) }),
     )
+  }
+
+  /** Clears every plan and starts again with one empty plan. */
+  function resetOrder() {
+    setOrder(createEmptyOrder())
   }
 
   function addPlan(): string {
@@ -164,5 +169,6 @@ export function useSheetCuttingOrder() {
     addPlan,
     removePlan,
     calculatePlan,
+    resetOrder,
   }
 }

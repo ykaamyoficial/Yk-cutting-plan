@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { usePersistentState } from '../shared/hooks/usePersistentState'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { CuttingPlanCard } from '../features/cutting-order/CuttingPlanCard'
@@ -26,8 +27,16 @@ function App() {
   const linear = useCuttingOrder()
   const sheet = useSheetCuttingOrder()
 
-  const [orderName, setOrderName] = useState('')
-  const [activeTab, setActiveTab] = useState<PlanType>('linear')
+  const [orderName, setOrderName] = usePersistentState<string>(
+    'order-name',
+    () => '',
+    (value): value is string => typeof value === 'string',
+  )
+  const [activeTab, setActiveTab] = usePersistentState<PlanType>(
+    'active-tab',
+    () => 'linear',
+    (value): value is PlanType => value === 'linear' || value === 'sheet',
+  )
   const [collapsedPlanIds, setCollapsedPlanIds] = useState<Set<string>>(() => new Set())
   const [isReportOpen, setIsReportOpen] = useState(false)
   const [focusPlanId, setFocusPlanId] = useState<string | null>(null)
@@ -55,6 +64,13 @@ function App() {
     })
   }
 
+  function handleStartNewOrder() {
+    linear.resetOrder()
+    sheet.resetOrder()
+    setOrderName('')
+    setCollapsedPlanIds(new Set())
+  }
+
   function handleAddPlan() {
     const newPlanId = activeTab === 'linear' ? linear.addPlan() : sheet.addPlan()
     setFocusPlanId(newPlanId)
@@ -74,6 +90,7 @@ function App() {
         onOrderNameChange={setOrderName}
         canGenerateReport={hasCalculatedPlan}
         onGenerateReport={() => setIsReportOpen(true)}
+        onStartNewOrder={handleStartNewOrder}
       />
 
       <div className="plan-type-switcher">

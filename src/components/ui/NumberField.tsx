@@ -1,5 +1,5 @@
 import { AlertCircle } from 'lucide-react'
-import { forwardRef } from 'react'
+import { forwardRef, useState } from 'react'
 
 interface NumberFieldProps {
   label?: string
@@ -11,6 +11,8 @@ interface NumberFieldProps {
   min?: number
   ariaLabel?: string
   id?: string
+  /** Called when the user presses Enter in the field (used to jump to the next field or add a row). */
+  onEnter?: () => void
 }
 
 function parseNumberInput(raw: string): number | null {
@@ -20,11 +22,17 @@ function parseNumberInput(raw: string): number | null {
 }
 
 export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(
-  { label, value, onChange, unit, error, placeholder, min, ariaLabel, id },
+  { label, value, onChange, unit, error, placeholder, min, ariaLabel, id, onEnter },
   ref,
 ) {
+  // A field the user hasn't touched yet stays calm: "required" errors only show
+  // after they leave the field empty or once it holds a value (e.g. a piece that
+  // doesn't fit the bar), so a fresh plan isn't covered in red.
+  const [touched, setTouched] = useState(false)
+  const visibleError = touched || value !== null ? error : null
+
   const input = (
-    <div className={`form-control-wrapper${unit ? ' form-control-wrapper--unit' : ''}${error ? ' form-control-wrapper--error' : ''}`}>
+    <div className={`form-control-wrapper${unit ? ' form-control-wrapper--unit' : ''}${visibleError ? ' form-control-wrapper--error' : ''}`}>
       <input
         ref={ref}
         id={id}
@@ -35,18 +43,25 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
         value={value ?? ''}
         placeholder={placeholder}
         aria-label={ariaLabel ?? label}
-        aria-invalid={error ? 'true' : undefined}
+        aria-invalid={visibleError ? 'true' : undefined}
         className="form-control"
         onChange={(event) => onChange(parseNumberInput(event.target.value))}
+        onBlur={() => setTouched(true)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && onEnter) {
+            event.preventDefault()
+            onEnter()
+          }
+        }}
       />
       {unit && <span className="form-control-unit">{unit}</span>}
     </div>
   )
 
-  const errorMessage = error && (
+  const errorMessage = visibleError && (
     <p className="field-error">
       <AlertCircle size={13} aria-hidden="true" />
-      <span>{error}</span>
+      <span>{visibleError}</span>
     </p>
   )
 

@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Menu } from '../../components/ui/Menu'
 import { NumberField } from '../../components/ui/NumberField'
+import { QuickValues } from '../../components/ui/QuickValues'
 import { StatusChip } from '../../components/ui/StatusChip'
 import type { CuttingItem, CuttingPlan } from '../../domain/cutting/types'
 import { DURATION_NORMAL, EASE_EMPHASIZED } from '../../shared/motion'
@@ -28,6 +29,16 @@ interface CuttingPlanCardProps {
   onCalculate: () => void
   onRemovePlan: () => void
 }
+
+const STOCK_LENGTH_SUGGESTIONS = [
+  { label: '6000 mm', value: 6000 },
+  { label: '12000 mm', value: 12000 },
+]
+
+const KERF_SUGGESTIONS = [
+  { label: 'Sem perda (0)', value: 0 },
+  { label: 'Serra (3 mm)', value: 3 },
+]
 
 function planHasData(plan: CuttingPlan): boolean {
   return (
@@ -154,23 +165,38 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
                     </div>
                   </div>
 
-                  <NumberField
-                    label="Comprimento da barra inteira"
-                    unit="mm"
-                    min={1}
-                    value={plan.stockLengthMm}
-                    onChange={onUpdateStockLength}
-                    error={validation.stockLengthError}
-                  />
+                  <div>
+                    <NumberField
+                      label="Comprimento da barra inteira"
+                      unit="mm"
+                      min={1}
+                      placeholder="Ex.: 6000"
+                      value={plan.stockLengthMm}
+                      onChange={onUpdateStockLength}
+                      error={validation.stockLengthError}
+                    />
+                    {plan.stockLengthMm === null && (
+                      <QuickValues
+                        options={STOCK_LENGTH_SUGGESTIONS}
+                        onPick={(value) => onUpdateStockLength(value)}
+                      />
+                    )}
+                  </div>
 
-                  <NumberField
-                    label="Espessura do corte"
-                    unit="mm"
-                    min={0}
-                    value={plan.kerfMm}
-                    onChange={onUpdateKerf}
-                    error={validation.kerfError}
-                  />
+                  <div>
+                    <NumberField
+                      label="Espessura do corte"
+                      unit="mm"
+                      min={0}
+                      placeholder="Ex.: 3"
+                      value={plan.kerfMm}
+                      onChange={onUpdateKerf}
+                      error={validation.kerfError}
+                    />
+                    {plan.kerfMm === null && (
+                      <QuickValues options={KERF_SUGGESTIONS} onPick={(value) => onUpdateKerf(value)} />
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -185,7 +211,7 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
                   onRemoveItem={onRemoveItem}
                   onAddItem={handleAddItem}
                 />
-                {validation.planError && <Alert tone="warning">{validation.planError}</Alert>}
+                {validation.planError && planHasData(plan) && <Alert tone="warning">{validation.planError}</Alert>}
               </div>
 
               <div className="plan-card__actions">

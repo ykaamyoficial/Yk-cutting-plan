@@ -26,10 +26,12 @@ interface CuttingItemRowProps {
   onFocused: () => void
   onUpdateItem: (partial: Partial<Omit<CuttingItem, 'id'>>) => void
   onRemoveItem: () => void
+  onEnterOnLastField: () => void
 }
 
-function CuttingItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemoveItem }: CuttingItemRowProps) {
+function CuttingItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemoveItem, onEnterOnLastField }: CuttingItemRowProps) {
   const lengthInputRef = useRef<HTMLInputElement>(null)
+  const quantityInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (autoFocus) {
@@ -57,14 +59,17 @@ function CuttingItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRe
         unit="mm"
         ariaLabel="Comprimento da peça em milímetros"
         error={errors?.lengthError}
+        onEnter={() => quantityInputRef.current?.focus()}
       />
       <NumberField
+        ref={quantityInputRef}
         value={item.quantity}
         onChange={(value) => onUpdateItem({ quantity: value })}
         placeholder="0"
         min={1}
         ariaLabel="Quantidade"
         error={errors?.quantityError}
+        onEnter={onEnterOnLastField}
       />
       <IconButton
         icon={<Trash2 size={16} />}
@@ -104,7 +109,7 @@ export function CuttingItemsTable({
       ) : (
         <div className="items-table__rows">
           <AnimatePresence initial={false}>
-            {items.map((item) => (
+            {items.map((item, index) => (
               <CuttingItemRow
                 key={item.id}
                 item={item}
@@ -113,15 +118,23 @@ export function CuttingItemsTable({
                 onFocused={onAutoFocusHandled}
                 onUpdateItem={(partial) => onUpdateItem(item.id, partial)}
                 onRemoveItem={() => onRemoveItem(item.id)}
+                onEnterOnLastField={() => {
+                  // Enter on the quantity of the last row starts the next measure,
+                  // so a list can be typed without touching the mouse.
+                  if (index === items.length - 1) onAddItem()
+                }}
               />
             ))}
           </AnimatePresence>
         </div>
       )}
 
-      <Button variant="secondary" icon={<Plus size={16} />} onClick={onAddItem} className="items-table__add">
-        Adicionar medida
-      </Button>
+      <div className="items-table__footer">
+        <Button variant="secondary" icon={<Plus size={16} />} onClick={onAddItem} className="items-table__add">
+          Adicionar medida
+        </Button>
+        <span className="items-table__hint">Dica: aperte Enter na quantidade para ir para a próxima medida.</span>
+      </div>
     </div>
   )
 }

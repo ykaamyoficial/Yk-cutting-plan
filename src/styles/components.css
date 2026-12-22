@@ -520,6 +520,76 @@
   align-self: flex-start;
 }
 
+.items-table__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.items-table__hint {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* Quick values: one-tap suggestions under an empty field */
+
+.quick-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.quick-values__label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.quick-values__chip {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-soft);
+  background: var(--background-secondary);
+  color: var(--accent-primary);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.quick-values__chip:hover {
+  background: var(--accent-soft);
+}
+
+.quick-values__chip:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.plan-result__efficiency {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.plan-result__efficiency strong {
+  color: var(--text-primary);
+}
+
+.order-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-card__saved {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
 /* Plan result */
 
 .plan-result {

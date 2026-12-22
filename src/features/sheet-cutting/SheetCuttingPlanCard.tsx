@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Menu } from '../../components/ui/Menu'
 import { NumberField } from '../../components/ui/NumberField'
+import { QuickValues } from '../../components/ui/QuickValues'
 import { StatusChip } from '../../components/ui/StatusChip'
 import { Switch } from '../../components/ui/Switch'
 import type { SheetCuttingItem, SheetCuttingPlan } from '../../domain/sheet-cutting/types'
@@ -32,6 +33,17 @@ interface SheetCuttingPlanCardProps {
   onCalculate: () => void
   onRemovePlan: () => void
 }
+
+const SHEET_SIZE_SUGGESTIONS = [
+  { label: '2750 × 1850 (MDF)', value: { width: 1850, length: 2750 } },
+  { label: '2440 × 1220', value: { width: 1220, length: 2440 } },
+  { label: '3000 × 1200 (aço)', value: { width: 1200, length: 3000 } },
+]
+
+const KERF_SUGGESTIONS = [
+  { label: 'Sem perda (0)', value: 0 },
+  { label: 'Serra (3 mm)', value: 3 },
+]
 
 function planHasData(plan: SheetCuttingPlan): boolean {
   return (
@@ -165,14 +177,28 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                   widthError={validation.sheetWidthError}
                   lengthError={validation.sheetLengthError}
                 />
+                {plan.sheetWidthMm === null && plan.sheetLengthMm === null && (
+                  <QuickValues
+                    label="Tamanhos comuns:"
+                    options={SHEET_SIZE_SUGGESTIONS}
+                    onPick={(size) => {
+                      onUpdateSheetWidth(size.width)
+                      onUpdateSheetLength(size.length)
+                    }}
+                  />
+                )}
                 <NumberField
                   label="Espessura do corte"
                   unit="mm"
                   min={0}
+                  placeholder="Ex.: 3"
                   value={plan.kerfMm}
                   onChange={onUpdateKerf}
                   error={validation.kerfError}
                 />
+                {plan.kerfMm === null && (
+                  <QuickValues options={KERF_SUGGESTIONS} onPick={(value) => onUpdateKerf(value)} />
+                )}
                 <Switch
                   id={`allow-rotation-${plan.id}`}
                   checked={plan.allowRotation}
@@ -192,7 +218,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                   onRemoveItem={onRemoveItem}
                   onAddItem={handleAddItem}
                 />
-                {validation.planError && <Alert tone="warning">{validation.planError}</Alert>}
+                {validation.planError && planHasData(plan) && <Alert tone="warning">{validation.planError}</Alert>}
               </div>
 
               <div className="plan-card__actions">

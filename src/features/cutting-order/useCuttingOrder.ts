@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { optimizeLinearCut } from '../../domain/cutting/optimizer'
 import { validatePlan } from '../../domain/cutting/validation'
 import type { CuttingItem, CuttingOrder, CuttingPlan, CuttingPlanResult } from '../../domain/cutting/types'
 import { createId } from '../../shared/utils/id'
+import { isOrderLike, usePersistentState } from '../../shared/hooks/usePersistentState'
 
 function createEmptyItem(): CuttingItem {
   return { id: createId(), lengthMm: null, quantity: null }
@@ -36,7 +36,7 @@ function invalidateIfCalculated(plan: CuttingPlan): CuttingPlan {
 }
 
 export function useCuttingOrder() {
-  const [order, setOrder] = useState<CuttingOrder>(createEmptyOrder)
+  const [order, setOrder] = usePersistentState<CuttingOrder>('linear-order', createEmptyOrder, (value): value is CuttingOrder => isOrderLike(value))
 
   function updatePlan(planId: string, mutate: (plan: CuttingPlan) => CuttingPlan) {
     setOrder((prev) => ({
@@ -82,6 +82,11 @@ export function useCuttingOrder() {
     updatePlan(planId, (plan) =>
       invalidateIfCalculated({ ...plan, items: plan.items.filter((item) => item.id !== itemId) }),
     )
+  }
+
+  /** Clears every plan and starts again with one empty plan. */
+  function resetOrder() {
+    setOrder(createEmptyOrder())
   }
 
   function addPlan(): string {
@@ -147,5 +152,6 @@ export function useCuttingOrder() {
     addPlan,
     removePlan,
     calculatePlan,
+    resetOrder,
   }
 }

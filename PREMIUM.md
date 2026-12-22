@@ -6,12 +6,14 @@ O código do Premium já está pronto. Enquanto as configurações abaixo não f
 
 ## 1. Supabase (login e banco de dados)
 
-1. Entre em https://supabase.com/dashboard e clique em **New project**. Escolha a região **South America (São Paulo)**.
-2. No projeto, abra **SQL Editor** no menu da esquerda, clique em **New query**, cole todo o arquivo `supabase/migrations/20261222000000_premium.sql` e clique em **Run**.
-3. Abra **Authentication** > **URL Configuration**:
+O projeto **plano-de-corte** já foi criado na organização Ykaamy Pro, na região de São Paulo, com as tabelas deste repositório (`supabase/migrations/`). Endereço: https://supabase.com/dashboard/project/tolrojzggsdihsezgbnl
+
+1. Abra **Authentication** > **URL Configuration**:
    - **Site URL:** o endereço do site, por exemplo `https://plano-de-corte.pages.dev`
    - **Redirect URLs:** clique em **Add URL** e adicione `https://plano-de-corte.pages.dev/**` e `https://*.plano-de-corte.pages.dev/**` (para as prévias)
-4. Abra **Project Settings** > **API Keys** e anote três coisas: o **Project URL**, a **Publishable key** e a **Secret key**. A Secret key nunca vai no site, só no servidor.
+2. Abra **Project Settings** > **API Keys** e copie a **Secret key**. Ela nunca vai no site, só no servidor do Cloudflare. As duas informações públicas já estão aqui:
+   - **Project URL:** `https://tolrojzggsdihsezgbnl.supabase.co`
+   - **Publishable key:** `sb_publishable_yDdUxnFqKaqkhYUOoOcr8g_bbSiLsAm`
 
 ## 2. Mercado Pago (assinatura)
 
@@ -29,9 +31,9 @@ No projeto do Cloudflare, abra **Settings** > **Variables and Secrets** e clique
 
 | Nome | Valor | Tipo |
 | --- | --- | --- |
-| `VITE_SUPABASE_URL` | Project URL do Supabase | Text |
-| `VITE_SUPABASE_ANON_KEY` | Publishable key do Supabase | Text |
-| `SUPABASE_URL` | Project URL do Supabase | Text |
+| `VITE_SUPABASE_URL` | `https://tolrojzggsdihsezgbnl.supabase.co` | Text |
+| `VITE_SUPABASE_ANON_KEY` | `sb_publishable_yDdUxnFqKaqkhYUOoOcr8g_bbSiLsAm` | Text |
+| `SUPABASE_URL` | `https://tolrojzggsdihsezgbnl.supabase.co` | Text |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key do Supabase | Secret |
 | `MP_ACCESS_TOKEN` | Access Token do Mercado Pago | Secret |
 | `MP_WEBHOOK_SECRET` | Assinatura secreta do webhook | Secret |

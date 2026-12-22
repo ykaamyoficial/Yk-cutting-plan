@@ -18,12 +18,13 @@ create policy "Cada pessoa vê a própria assinatura"
   to authenticated
   using ((select auth.uid()) = user_id);
 
--- Quem tem assinatura ativa. security definer para poder ser usada nas políticas abaixo.
+-- Quem tem assinatura ativa. security invoker: a pessoa só enxerga a própria linha em subscriptions,
+-- então só consegue saber se ela mesma é Premium.
 create or replace function public.is_premium(uid uuid)
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = public
 as $$
   select exists (
@@ -32,7 +33,7 @@ as $$
   );
 $$;
 
-revoke all on function public.is_premium(uuid) from public;
+revoke all on function public.is_premium(uuid) from public, anon;
 grant execute on function public.is_premium(uuid) to authenticated;
 
 -- Ordens salvas na nuvem (Premium).

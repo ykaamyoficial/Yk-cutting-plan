@@ -1,5 +1,5 @@
-import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Cloud, Crown, Plus } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePersistentState } from '../shared/hooks/usePersistentState'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -10,6 +10,15 @@ import { useCuttingOrder } from '../features/cutting-order/useCuttingOrder'
 import { SheetCuttingPlanCard } from '../features/sheet-cutting/SheetCuttingPlanCard'
 import { SheetCuttingReportModal } from '../features/sheet-cutting/SheetCuttingReportModal'
 import { useSheetCuttingOrder } from '../features/sheet-cutting/useSheetCuttingOrder'
+import type { CuttingOrder } from '../domain/cutting/types'
+import type { SheetCuttingOrder } from '../domain/sheet-cutting/types'
+import { isOrderLike } from '../shared/hooks/usePersistentState'
+import { MaterialPicker } from '../premium/MaterialPicker'
+import { PasteMeasuresModal } from '../premium/PasteMeasuresModal'
+import { PremiumModal } from '../premium/PremiumModal'
+import { PremiumProvider } from '../premium/PremiumContext'
+import { usePremium } from '../premium/premiumState'
+import { SavedOrdersModal } from '../premium/SavedOrdersModal'
 import '../styles/tokens.css'
 import '../styles/global.css'
 import '../styles/components.css'
@@ -23,7 +32,28 @@ const PLAN_TYPE_OPTIONS: Array<{ value: PlanType; label: string }> = [
   { value: 'sheet', label: 'Corte de chapas' },
 ]
 
+function isCuttingOrder(value: unknown): value is CuttingOrder {
+  return isOrderLike(value)
+}
+
+function isSheetCuttingOrder(value: unknown): value is SheetCuttingOrder {
+  return isOrderLike(value)
+}
+
 function App() {
+  const [isPremiumOpen, setIsPremiumOpen] = useState(false)
+  const openPremium = useCallback(() => setIsPremiumOpen(true), [])
+
+  return (
+    <PremiumProvider onOpenPremium={openPremium}>
+      <AppContent />
+      <PremiumModal open={isPremiumOpen} onClose={() => setIsPremiumOpen(false)} />
+    </PremiumProvider>
+  )
+}
+
+function AppContent() {
+  const premium = usePremium()
   const linear = useCuttingOrder()
   const sheet = useSheetCuttingOrder()
 
@@ -41,6 +71,26 @@ function App() {
   const [isReportOpen, setIsReportOpen] = useState(false)
   const [focusPlanId, setFocusPlanId] = useState<string | null>(null)
   const planElementsRef = useRef<Map<string, HTMLElement>>(new Map())
+  const [isSavedOrdersOpen, setIsSavedOrdersOpen] = useState(false)
+  const [pastePlanId, setPastePlanId] = useState<string | null>(null)
+
+  // Back from Mercado Pago's payment page: show the Premium window with the fresh status.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('premium') !== 'voltou') return
+    params.delete('premium')
+    const query = params.toString()
+    window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : ''))
+    void premium.refreshSubscription()
+    premium.openPremium()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /** Runs a Premium action, or opens the Premium window for someone who isn't subscribed yet. */
+  function requirePremium(action: () => void) {
+    if (premium.isPremium) action()
+    else premium.openPremium()
+  }
 
   useEffect(() => {
     if (!focusPlanId) return
@@ -93,6 +143,16 @@ function App() {
         onStartNewOrder={handleStartNewOrder}
       />
 
+      <div className="premium-bar">
+        <button type="button" className="premium-bar__button" onClick={() => requirePremium(() => setIsSavedOrdersOpen(true))}>
+          <Cloud size={16} aria-hidden="true" /> Minhas ordens na nuvem
+        </button>
+        <button type="button" className="premium-bar__button premium-bar__button--accent" onClick={premium.openPremium}>
+          <Crown size={16} aria-hidden="true" />
+          {premium.isPremium ? 'Você é Premium' : 'Conheça o Premium'}
+        </button>
+      </div>
+
       <div className="plan-type-switcher">
         <SegmentedControl value={activeTab} options={PLAN_TYPE_OPTIONS} onChange={setActiveTab} ariaLabel="Tipo de plano" />
       </div>
@@ -118,6 +178,24 @@ function App() {
               onRemoveItem={(itemId) => linear.removeItem(plan.id, itemId)}
               onCalculate={() => linear.calculatePlan(plan.id)}
               onRemovePlan={() => linear.removePlan(plan.id)}
+              onPasteMeasures={() => requirePremium(() => setPastePlanId(plan.id))}
+              materialSlot={
+                <MaterialPicker
+                  kind="linear"
+                  current={{
+                    name: plan.materialName,
+                    stock_length_mm: plan.stockLengthMm,
+                    sheet_width_mm: null,
+                    sheet_length_mm: null,
+                    kerf_mm: plan.kerfMm,
+                  }}
+                  onApply={(material) => {
+                    linear.setMaterialName(plan.id, material.name)
+                    if (material.stock_length_mm !== null) linear.setStockLength(plan.id, material.stock_length_mm)
+                    if (material.kerf_mm !== null) linear.setKerf(plan.id, material.kerf_mm)
+                  }}
+                />
+              }
             />
           ))}
 
@@ -143,6 +221,25 @@ function App() {
               onRemoveItem={(itemId) => sheet.removeItem(plan.id, itemId)}
               onCalculate={() => sheet.calculatePlan(plan.id)}
               onRemovePlan={() => sheet.removePlan(plan.id)}
+              onPasteMeasures={() => requirePremium(() => setPastePlanId(plan.id))}
+              materialSlot={
+                <MaterialPicker
+                  kind="sheet"
+                  current={{
+                    name: plan.materialName,
+                    stock_length_mm: null,
+                    sheet_width_mm: plan.sheetWidthMm,
+                    sheet_length_mm: plan.sheetLengthMm,
+                    kerf_mm: plan.kerfMm,
+                  }}
+                  onApply={(material) => {
+                    sheet.setMaterialName(plan.id, material.name)
+                    if (material.sheet_width_mm !== null) sheet.setSheetWidth(plan.id, material.sheet_width_mm)
+                    if (material.sheet_length_mm !== null) sheet.setSheetLength(plan.id, material.sheet_length_mm)
+                    if (material.kerf_mm !== null) sheet.setKerf(plan.id, material.kerf_mm)
+                  }}
+                />
+              }
             />
           ))}
 
@@ -167,6 +264,50 @@ function App() {
           </Button>
         </div>
       </main>
+
+      {activeTab === 'linear' ? (
+        <SavedOrdersModal
+          open={isSavedOrdersOpen}
+          onClose={() => setIsSavedOrdersOpen(false)}
+          kind="linear"
+          currentName={orderName}
+          currentOrder={linear.order}
+          isValidOrder={isCuttingOrder}
+          onOpenOrder={(name, order) => {
+            linear.replaceOrder(order)
+            setOrderName(name)
+          }}
+        />
+      ) : (
+        <SavedOrdersModal
+          open={isSavedOrdersOpen}
+          onClose={() => setIsSavedOrdersOpen(false)}
+          kind="sheet"
+          currentName={orderName}
+          currentOrder={sheet.order}
+          isValidOrder={isSheetCuttingOrder}
+          onOpenOrder={(name, order) => {
+            sheet.replaceOrder(order)
+            setOrderName(name)
+          }}
+        />
+      )}
+
+      {activeTab === 'linear' ? (
+        <PasteMeasuresModal
+          kind="linear"
+          open={pastePlanId !== null}
+          onClose={() => setPastePlanId(null)}
+          onApply={(measures) => pastePlanId && linear.appendItems(pastePlanId, measures)}
+        />
+      ) : (
+        <PasteMeasuresModal
+          kind="sheet"
+          open={pastePlanId !== null}
+          onClose={() => setPastePlanId(null)}
+          onApply={(measures) => pastePlanId && sheet.appendItems(pastePlanId, measures)}
+        />
+      )}
 
       {activeTab === 'linear' ? (
         <CuttingReportModal open={isReportOpen} order={linearOrderForReport} onClose={() => setIsReportOpen(false)} />

@@ -84,6 +84,24 @@ export function useCuttingOrder() {
     )
   }
 
+  /** Adds a list of measures (e.g. pasted from Excel), dropping the empty rows first. */
+  function appendItems(planId: string, measures: Array<{ lengthMm: number; quantity: number }>) {
+    updatePlan(planId, (plan) =>
+      invalidateIfCalculated({
+        ...plan,
+        items: [
+          ...plan.items.filter((item) => item.lengthMm !== null || item.quantity !== null),
+          ...measures.map((measure) => ({ id: createId(), ...measure })),
+        ],
+      }),
+    )
+  }
+
+  /** Swaps the whole order, e.g. when opening one saved in the cloud. */
+  function replaceOrder(next: CuttingOrder) {
+    setOrder(next)
+  }
+
   /** Clears every plan and starts again with one empty plan. */
   function resetOrder() {
     setOrder(createEmptyOrder())
@@ -153,5 +171,7 @@ export function useCuttingOrder() {
     removePlan,
     calculatePlan,
     resetOrder,
+    appendItems,
+    replaceOrder,
   }
 }

@@ -1,4 +1,4 @@
-import { Plus, Ruler, Trash2 } from 'lucide-react'
+import { ClipboardPaste, Plus, Ruler, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { Button } from '../../components/ui/Button'
@@ -17,6 +17,8 @@ interface SheetItemsTableProps {
   onUpdateItem: (itemId: string, partial: Partial<Omit<SheetCuttingItem, 'id'>>) => void
   onRemoveItem: (itemId: string) => void
   onAddItem: () => void
+  /** When set, shows the "Colar do Excel" button. */
+  onPasteMeasures?: () => void
 }
 
 interface SheetItemRowProps {
@@ -97,6 +99,7 @@ export function SheetItemsTable({
   onUpdateItem,
   onRemoveItem,
   onAddItem,
+  onPasteMeasures,
 }: SheetItemsTableProps) {
   return (
     <div className="items-table">
@@ -140,6 +143,11 @@ export function SheetItemsTable({
         <Button variant="secondary" icon={<Plus size={16} />} onClick={onAddItem} className="items-table__add">
           Adicionar medida
         </Button>
+        {onPasteMeasures && (
+          <Button variant="ghost" icon={<ClipboardPaste size={16} />} onClick={onPasteMeasures}>
+            Colar do Excel
+          </Button>
+        )}
         <span className="items-table__hint">Dica: aperte Enter na quantidade para ir para a próxima medida.</span>
       </div>
     </div>

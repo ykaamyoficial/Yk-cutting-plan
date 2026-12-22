@@ -12,6 +12,8 @@ npm test        # roda os testes
 npm run build   # gera o site pronto na pasta dist/
 ```
 
+Para ligar a parte Premium (login, assinatura e nuvem), veja o arquivo [PREMIUM.md](PREMIUM.md).
+
 O backend opcional fica em `server/` e tem os próprios pacotes e testes (`cd server && npm ci && npm test`). O site não precisa dele.
 
 ## Publicar no Cloudflare Pages

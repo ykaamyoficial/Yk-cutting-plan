@@ -1,6 +1,6 @@
 import { Calculator, ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { forwardRef, useState } from 'react'
+import { forwardRef, useState, type ReactNode } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -28,6 +28,9 @@ interface CuttingPlanCardProps {
   onRemoveItem: (itemId: string) => void
   onCalculate: () => void
   onRemovePlan: () => void
+  /** Premium extras rendered under the material name (saved materials). */
+  materialSlot?: ReactNode
+  onPasteMeasures?: () => void
 }
 
 const STOCK_LENGTH_SUGGESTIONS = [
@@ -63,6 +66,8 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
     onRemoveItem,
     onCalculate,
     onRemovePlan,
+    materialSlot,
+    onPasteMeasures,
   },
   ref,
 ) {
@@ -163,6 +168,7 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
                         onChange={(event) => onUpdateMaterial(event.target.value)}
                       />
                     </div>
+                    {materialSlot}
                   </div>
 
                   <div>
@@ -210,6 +216,7 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
                   onUpdateItem={onUpdateItem}
                   onRemoveItem={onRemoveItem}
                   onAddItem={handleAddItem}
+                  onPasteMeasures={onPasteMeasures}
                 />
                 {validation.planError && planHasData(plan) && <Alert tone="warning">{validation.planError}</Alert>}
               </div>

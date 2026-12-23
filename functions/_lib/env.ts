@@ -14,6 +14,12 @@ export interface Env {
   /** Promotional yearly price and its last day (see plans.ts). Optional. */
   PREMIUM_PROMO_YEARLY_BRL?: string
   PREMIUM_PROMO_UNTIL?: string
+  /**
+   * Only for tests with Mercado Pago's test credentials, in the Preview environment: the e-mail of a
+   * Mercado Pago test buyer, sent as the payer in place of the signed-in person's e-mail (test
+   * credentials only accept test users). Never set it in Production.
+   */
+  MP_TEST_PAYER_EMAIL?: string
   /** Public address of the site, e.g. "https://plano-de-corte.pages.dev". */
   APP_URL: string
 }

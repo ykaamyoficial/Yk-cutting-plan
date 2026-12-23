@@ -32,6 +32,9 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   }
 
   const price = pricesFromSettings(env)[plan]
+  // Test credentials only take Mercado Pago test buyers. MP_TEST_PAYER_EMAIL exists only in the Preview
+  // environment (test keys); in Production it is never set, so the person's own e-mail is used.
+  const payerEmail = env.MP_TEST_PAYER_EMAIL?.trim() || user.email
   const appUrl = env.APP_URL.replace(/\/$/, '')
   const mpHeaders = { authorization: `Bearer ${env.MP_ACCESS_TOKEN}`, 'content-type': 'application/json', 'x-idempotency-key': crypto.randomUUID() }
 
@@ -39,7 +42,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
       method: 'POST',
       headers: mpHeaders,
-      body: JSON.stringify(buildOncePreference({ userId: user.id, email: user.email, plan, priceBrl: price, appUrl })),
+      body: JSON.stringify(buildOncePreference({ userId: user.id, email: payerEmail, plan, priceBrl: price, appUrl })),
     })
     if (!response.ok) {
       console.error('Mercado Pago recusou o pagamento', response.status, await response.text())
@@ -55,7 +58,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     method: 'POST',
     headers: mpHeaders,
     body: JSON.stringify(
-      buildPreapprovalRequest({ userId: user.id, email: user.email, plan, priceBrl: price, backUrl: `${appUrl}/?premium=voltou`, cardToken }),
+      buildPreapprovalRequest({ userId: user.id, email: payerEmail, plan, priceBrl: price, backUrl: `${appUrl}/?premium=voltou`, cardToken }),
     ),
   })
   if (!response.ok) {

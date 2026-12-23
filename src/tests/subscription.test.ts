@@ -315,3 +315,15 @@ describe('cartão no próprio site (formulário do Mercado Pago)', () => {
     expect(await response.json()).toEqual({ error: 'O cartão foi recusado. Confira os dados ou use outro cartão.' })
   })
 })
+
+describe('teste com credenciais de teste', () => {
+  it('com o comprador de teste configurado (só na prévia), ele é o pagador; sem ele, é o e-mail da conta', async () => {
+    const testEnv = { ...env, MP_TEST_PAYER_EMAIL: 'test_user_1@testuser.com' }
+    await checkout({ request: post('/api/checkout', { plan: 'monthly', cardToken: 'tok_abc12345' }), env: testEnv })
+    await checkout({ request: post('/api/checkout', { plan: 'yearly' }), env })
+    const pre = fake.calls.find((c) => c.url.endsWith('/preapproval'))?.body as { payer_email: string }
+    const pref = fake.calls.find((c) => c.url.endsWith('/checkout/preferences'))?.body as { payer: { email: string } }
+    expect(pre.payer_email).toBe('test_user_1@testuser.com')
+    expect(pref.payer.email).toBe('cliente@teste.com')
+  })
+})

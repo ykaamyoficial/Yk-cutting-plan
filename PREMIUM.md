@@ -39,38 +39,58 @@ O projeto **plano-de-corte** já foi criado na organização Ykaamy Pro, na regi
    - Se o anual der erro ao abrir o pagamento (o site mostra "Não foi possível abrir o pagamento agora"), crie uma segunda aplicação com a solução **Checkout Pro** e me avise: o servidor passa a usar as credenciais dela só para o anual.
 3. Na aplicação, abra **Credenciais de teste** e copie o **Access Token** de teste. Ele não cobra ninguém.
 4. Abra **Webhooks** > **Configurar notificações**, no modo de teste:
-   - **URL:** `https://plano-de-corte-37u.pages.dev/api/mercadopago-webhook`
+   - **URL:** no modo de teste, `https://assinatura.plano-de-corte-37u.pages.dev/api/mercadopago-webhook`; no modo produção, `https://plano-de-corte-37u.pages.dev/api/mercadopago-webhook`
    - **Eventos:** marque **Pagamentos** e **Planos e assinaturas** (o segundo traz as cobranças do mensal).
    - Salve e copie a **Assinatura secreta**.
 5. Teste com os cartões de teste do Mercado Pago, primeiro o anual (veja o aviso do passo 2) e depois o mensal. Quando estiver certo, repita os passos 3 e 4 no **modo produção** (Access Token de **Credenciais de produção** e webhook de produção). A partir daí a cobrança é real.
 
 ## 3. Cloudflare Pages (onde o Premium roda)
 
-O GitHub Pages mostra só a parte grátis, porque não roda as funções do servidor (`functions/`). O Premium precisa do Cloudflare Pages.
+O GitHub Pages mostra só a parte grátis, porque não roda as funções do servidor (`functions/`). O Premium roda no Cloudflare Pages.
 
-1. O projeto `plano-de-corte` já existe, mas ainda não está ligado ao GitHub. Em https://dash.cloudflare.com abra **Workers & Pages** > **Create** > **Pages** > **Import an existing Git repository** > **Connect GitHub**, escolha **ykaamyoficial**, marque **Only select repositories** e só `Yk-cutting-plan`. Depois disso, o projeto pode ser ligado ao repositório, ramo `main`.
-2. **Build command:** `npm run build` · **Build output directory:** `dist`.
-3. Abra **Settings** > **Variables and Secrets** e clique em **Add** para cada linha. Os do tipo Secret você mesmo cola, direto do Supabase e do Mercado Pago:
+O projeto `plano-de-corte` já está ligado ao GitHub (23/12/2026): repositório `ykaamyoficial/Yk-cutting-plan`, ramo de produção `main`, build `npm run build`, saída `dist`. Cada envio para o `main` publica em `https://plano-de-corte-37u.pages.dev`, e cada outro ramo vira uma prévia em `https://<ramo>.plano-de-corte-37u.pages.dev`.
+
+### Teste (prévia do ramo `assinatura`, sem cobrança real)
+
+O teste roda na prévia `https://assinatura.plano-de-corte-37u.pages.dev`, com as chaves de **teste** do Mercado Pago, só no ambiente **Visualização** (Preview). A produção não muda. As variáveis sem segredo da prévia já estão lá: `APP_URL` (o endereço da prévia), `PREMIUM_PRICE_MONTHLY_BRL` 19.90, `PREMIUM_PRICE_YEARLY_BRL` 199, `PREMIUM_PROMO_YEARLY_BRL` 179, `PREMIUM_PROMO_UNTIL` 2027-01-31 (data só de teste), `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+
+Faltam, no ambiente **Visualização**, as que você mesmo copia dos painéis (Workers e Pages > plano-de-corte > Configurações > Variáveis e segredos > + Adicionar):
 
 | Nome | Valor | Tipo |
 | --- | --- | --- |
-| `VITE_SUPABASE_URL` | `https://tolrojzggsdihsezgbnl.supabase.co` | Text |
-| `VITE_SUPABASE_ANON_KEY` | `sb_publishable_yDdUxnFqKaqkhYUOoOcr8g_bbSiLsAm` | Text |
-| `SUPABASE_URL` | `https://tolrojzggsdihsezgbnl.supabase.co` | Text |
-| `SUPABASE_SERVICE_ROLE_KEY` | Secret key do Supabase | Secret |
-| `MP_ACCESS_TOKEN` | Access Token do Mercado Pago (teste, depois produção) | Secret |
-| `MP_WEBHOOK_SECRET` | Assinatura secreta do webhook | Secret |
-| `APP_URL` | `https://plano-de-corte-37u.pages.dev` | Text |
-| `PREMIUM_PRICE_MONTHLY_BRL` | `19.90` | Text |
-| `PREMIUM_PRICE_YEARLY_BRL` | `199` | Text |
-| `PREMIUM_PROMO_YEARLY_BRL` | `179` | Text |
-| `PREMIUM_PROMO_UNTIL` | último dia da promoção, por exemplo `2027-02-28` (30 dias depois de abrir o Premium) | Text |
-| `VITE_MP_PUBLIC_KEY` | **Public Key** do Mercado Pago (Credenciais, ao lado do Access Token; teste, depois produção) | Text |
-| `VITE_SELLER_NAME` | seu nome ou razão social | Text |
-| `VITE_SELLER_DOCUMENT` | seu CPF ou CNPJ | Text |
-| `VITE_SELLER_EMAIL` | e-mail de atendimento | Text |
+| `VITE_MP_PUBLIC_KEY` | Public Key de **teste** do Mercado Pago | Texto |
+| `MP_ACCESS_TOKEN` | Access Token de **teste** do Mercado Pago | Segredo |
+| `MP_TEST_PAYER_EMAIL` | e-mail do **comprador de teste** do Mercado Pago (só na prévia; nunca em Produção) | Texto |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret key do Supabase | Segredo |
+| `MP_WEBHOOK_SECRET` | assinatura secreta do webhook de **teste** | Segredo |
 
-4. Depois de salvar, abra **Deployments** e clique em **Retry deployment** no último.
+No Mercado Pago, o webhook de teste aponta para `https://assinatura.plano-de-corte-37u.pages.dev/api/mercadopago-webhook`. No Supabase, a prévia precisa estar em **Authentication** > **URL Configuration** > **Redirect URLs**: `https://assinatura.plano-de-corte-37u.pages.dev/**`.
+
+O teste usa o mesmo banco do Supabase da produção: as contas e assinaturas de teste ficam guardadas lá e podem ser apagadas depois.
+
+### Produção (quando o teste der certo)
+
+No ambiente **Produção**, as mesmas variáveis com as chaves **de produção**, sem `MP_TEST_PAYER_EMAIL`, mais:
+
+| Nome | Valor | Tipo |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | `https://tolrojzggsdihsezgbnl.supabase.co` | Texto |
+| `VITE_SUPABASE_ANON_KEY` | `sb_publishable_yDdUxnFqKaqkhYUOoOcr8g_bbSiLsAm` | Texto |
+| `SUPABASE_URL` | `https://tolrojzggsdihsezgbnl.supabase.co` | Texto |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret key do Supabase | Segredo |
+| `MP_ACCESS_TOKEN` | Access Token de produção | Segredo |
+| `MP_WEBHOOK_SECRET` | assinatura secreta do webhook de produção | Segredo |
+| `VITE_MP_PUBLIC_KEY` | Public Key de produção | Texto |
+| `APP_URL` | `https://plano-de-corte-37u.pages.dev` | Texto |
+| `PREMIUM_PRICE_MONTHLY_BRL` | `19.90` | Texto |
+| `PREMIUM_PRICE_YEARLY_BRL` | `199` | Texto |
+| `PREMIUM_PROMO_YEARLY_BRL` | `179` | Texto |
+| `PREMIUM_PROMO_UNTIL` | último dia da promoção, por exemplo 30 dias depois de abrir o Premium | Texto |
+| `VITE_SELLER_NAME` | seu nome ou razão social | Texto |
+| `VITE_SELLER_DOCUMENT` | seu CPF ou CNPJ | Texto |
+| `VITE_SELLER_EMAIL` | e-mail de atendimento | Texto |
+
+Depois de mudar variáveis, abra **Implantações** e use **Tentar novamente** na última implantação do ramo, para o site ser montado com elas (as `VITE_*` entram no site na hora da montagem).
 
 **Preço e promoção:** quem decide o valor cobrado é o servidor, com essas variáveis, nunca a página. A promoção vale até o fim do dia `PREMIUM_PROMO_UNTIL` no horário de Brasília e depois o anual volta sozinho a R$ 199. Sem `PREMIUM_PROMO_UNTIL`, não há promoção. Quem já assinou o mensal continua pagando o preço do dia em que assinou.
 

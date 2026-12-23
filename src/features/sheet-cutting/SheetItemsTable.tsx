@@ -53,6 +53,15 @@ function SheetItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemo
       exit={{ opacity: 0, x: 6, height: 0, marginBottom: 0 }}
       transition={{ duration: DURATION_FAST + 0.08 }}
     >
+      <input
+        type="text"
+        className="form-control item-row__name"
+        placeholder="Nome (opcional), ex.: lateral"
+        aria-label="Nome da peça"
+        maxLength={40}
+        value={item.name ?? ''}
+        onChange={(event) => onUpdateItem({ name: event.target.value })}
+      />
       <NumberField
         ref={widthInputRef}
         value={item.widthMm}
@@ -105,6 +114,7 @@ export function SheetItemsTable({
     <div className="items-table">
       {items.length > 0 && (
         <div className="items-table__header items-table__header--sheet">
+          <span className="items-table__name-head">Nome</span>
           <span>
             Largura <small>mm</small>
           </span>

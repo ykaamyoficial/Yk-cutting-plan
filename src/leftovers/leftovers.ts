@@ -141,11 +141,37 @@ export function sheetOffcuts(result: OptimizeSheetCutOutput, mainWidthMm: number
   return [...counts.values()].sort((a, b) => b.widthMm * b.lengthMm - a.widthMm * a.lengthMm)
 }
 
+/**
+ * Where the saved list lives. `cloud`: Premium, in the account. `preview`: the
+ * preview only, kept in this browser so the Premium list can be tried.
+ * `locked`: not Premium, so plans can't use or update a saved list.
+ */
+export type LeftoversAccess = 'cloud' | 'preview' | 'locked'
+
 export interface LeftoversState {
+  access: LeftoversAccess
+  /** The list plans can use (empty when locked). */
   leftovers: StoredLeftover[]
-  add: (pieces: NewLeftover[]) => void
-  take: (used: ReadonlyMap<string, number>) => void
-  remove: (id: string) => void
+  loading: boolean
+  error: string | null
+  /** Pieces saved in this browser before the list became Premium, kept until they can go to the cloud. */
+  deviceWaiting: StoredLeftover[]
+  add: (pieces: NewLeftover[]) => Promise<{ error: string | null }>
+  take: (used: ReadonlyMap<string, number>) => Promise<{ error: string | null }>
+  remove: (id: string) => Promise<{ error: string | null }>
+  /** Premium: sends the pieces waiting in this browser to the account. */
+  moveDeviceToCloud: () => Promise<{ error: string | null }>
+}
+
+/** Rows to write so the stored list becomes `next`: new rows, changed counts and rows gone. */
+export function diffLeftovers(before: readonly StoredLeftover[], next: readonly StoredLeftover[]) {
+  const old = new Map(before.map((item) => [item.id, item]))
+  const now = new Map(next.map((item) => [item.id, item]))
+  return {
+    insert: next.filter((item) => !old.has(item.id)),
+    update: next.filter((item) => old.has(item.id) && (old.get(item.id) as StoredLeftover).quantity !== item.quantity),
+    remove: before.filter((item) => !now.has(item.id)).map((item) => item.id),
+  }
 }
 
 export const LeftoversContext = createContext<LeftoversState | null>(null)

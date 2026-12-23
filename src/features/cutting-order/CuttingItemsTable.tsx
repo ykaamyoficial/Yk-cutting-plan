@@ -45,13 +45,22 @@ function CuttingItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRe
 
   return (
     <motion.div
-      className="item-row"
+      className="item-row item-row--linear"
       layout
       initial={{ opacity: 0, y: -8, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, x: 6, height: 0, marginBottom: 0 }}
       transition={{ duration: DURATION_FAST + 0.08 }}
     >
+      <input
+        type="text"
+        className="form-control item-row__name"
+        placeholder="Nome (opcional), ex.: lateral"
+        aria-label="Nome da peça"
+        maxLength={40}
+        value={item.name ?? ''}
+        onChange={(event) => onUpdateItem({ name: event.target.value })}
+      />
       <NumberField
         ref={lengthInputRef}
         value={item.lengthMm}
@@ -96,7 +105,8 @@ export function CuttingItemsTable({
   return (
     <div className="items-table">
       {items.length > 0 && (
-        <div className="items-table__header">
+        <div className="items-table__header items-table__header--linear">
+          <span className="items-table__name-head">Nome</span>
           <span>Comprimento da peça</span>
           <span>Quantidade</span>
           <span aria-hidden="true"></span>

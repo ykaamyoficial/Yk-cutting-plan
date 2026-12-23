@@ -14,6 +14,8 @@ export interface SheetCuttingOrder {
 
 export interface SheetCuttingItem {
   id: string
+  /** Optional name, like "lateral" or "porta". Missing in older orders. */
+  name?: string
   widthMm: number | null
   lengthMm: number | null
   quantity: number | null
@@ -56,6 +58,8 @@ export interface SheetPlanStock {
 
 export interface SheetCutItem {
   id: string
+  /** Optional piece name, carried to the result. */
+  name?: string
   widthMm: number
   heightMm: number
   quantity: number
@@ -110,6 +114,7 @@ export interface OptimizedSheetLayout {
 /** Per requested measure (grouped by width×height), how many were requested vs. actually placed. */
 export interface SheetItemSummary {
   itemId: string
+  name?: string
   widthMm: number
   heightMm: number
   requestedQuantity: number

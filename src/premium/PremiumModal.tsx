@@ -12,12 +12,14 @@ const FREE_FEATURES = [
   'Desenho de cada corte',
   'Relatório para imprimir ou salvar em PDF',
   'Ordens e materiais salvos neste aparelho',
+  'Sobras e outros tamanhos digitados no plano',
 ]
 
 const PREMIUM_FEATURES = [
   'Tudo da versão grátis',
   'Ordens salvas na nuvem, para abrir em qualquer aparelho',
   'Materiais na nuvem, em qualquer aparelho',
+  'Lista de sobras guardadas, que se atualiza quando você corta',
   'Colar as medidas direto do Excel',
 ]
 

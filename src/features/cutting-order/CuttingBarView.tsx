@@ -31,7 +31,7 @@ export function CuttingBarView({ bar, stockLengthMm, scaleMm, colorMap, delaySec
             key={index}
             className="bar-view__segment"
             style={{ width: `${widthPercent}%`, backgroundColor: colorMap.get(piece.lengthMm) }}
-            title={`${piece.lengthMm} mm`}
+            title={piece.name ? `${piece.name}: ${piece.lengthMm} mm` : `${piece.lengthMm} mm`}
           >
             {shownPercent > 6 ? piece.lengthMm : ''}
           </div>

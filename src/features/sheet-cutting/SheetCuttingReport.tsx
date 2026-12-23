@@ -108,7 +108,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
                 {result.items.map((item) => (
                   <tr key={item.itemId} className="report__table-row">
                     <td>
-                      {item.widthMm} × {item.heightMm} mm
+                      {item.widthMm} × {item.heightMm} mm{item.name ? ` · ${item.name}` : ''}
                     </td>
                     <td>{item.requestedQuantity}</td>
                     <td>{item.placedQuantity}</td>
@@ -170,6 +170,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
                     ariaLabel={`Desenho da chapa ${group.startSheet}`}
                     edgeMarginMm={result.edgeMarginMm ?? 0}
                     animate={false}
+                    names={new Map(result.items.filter((item) => item.name).map((item) => [item.itemId, item.name as string]))}
                   />
                 </div>
               ))}

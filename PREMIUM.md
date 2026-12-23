@@ -45,8 +45,8 @@ Depois de salvar, abra **Deployments** e clique em **Retry deployment** no últi
 
 ## O que fica em cada plano
 
-- **Grátis:** corte de barras e chapas, desenho de cada corte, relatório em PDF, e ordens e materiais salvos no navegador.
-- **Premium:** ordens e materiais salvos na nuvem, para abrir em qualquer aparelho, e colar medidas do Excel.
+- **Grátis:** corte de barras e chapas, desenho de cada corte, relatório em PDF, ordens e materiais salvos no navegador, e sobras ou outros tamanhos digitados dentro do plano.
+- **Premium:** ordens e materiais salvos na nuvem, para abrir em qualquer aparelho, colar medidas do Excel, e a lista de sobras guardadas na conta: o botão "Cortei: atualizar sobras" tira as usadas e guarda as novas, e "Usar sobras guardadas" traz a lista para o plano. Sobras que um navegador guardou antes ficam nele, esperando o Premium.
 
 ## Arquivos
 
@@ -54,3 +54,4 @@ Depois de salvar, abra **Deployments** e clique em **Retry deployment** no últi
 - `functions/api/checkout.ts`: cria a assinatura no Mercado Pago
 - `functions/api/mercadopago-webhook.ts`: recebe o aviso do Mercado Pago e libera ou bloqueia o Premium
 - `supabase/migrations/20261222000000_premium.sql`: tabelas e regras de acesso
+- `supabase/migrations/20261223000000_leftovers.sql`: tabela da lista de sobras (Premium). Ainda não foi criada no Supabase: precisa ser aplicada antes de publicar.

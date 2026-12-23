@@ -14,14 +14,17 @@ function validSheetStocks(stocks: SheetPlanStock[] | undefined): SheetStockOptio
 
 /** Merges rows that share the same width×height into one measure with a summed quantity, same as the linear module's item normalization. */
 function normalizeItems(
-  items: readonly { widthMm: number; heightMm: number; quantity: number; allowRotation: boolean }[],
+  items: readonly { widthMm: number; heightMm: number; quantity: number; allowRotation: boolean; name?: string }[],
 ): SheetCutItem[] {
   const grouped = new Map<string, SheetCutItem>()
   for (const item of items) {
-    const id = `${item.widthMm}x${item.heightMm}`
+    // Rows with different names stay apart, so each piece keeps its name on the drawing.
+    const name = item.name?.trim() ?? ''
+    const id = `${item.widthMm}x${item.heightMm}${name ? `|${name}` : ''}`
     const existing = grouped.get(id)
     grouped.set(id, {
       id,
+      ...(name ? { name } : {}),
       widthMm: item.widthMm,
       heightMm: item.heightMm,
       quantity: (existing?.quantity ?? 0) + item.quantity,
@@ -184,6 +187,7 @@ export function useSheetCuttingOrder() {
             heightMm: item.lengthMm as number,
             quantity: item.quantity as number,
             allowRotation: plan.allowRotation,
+            name: item.name,
           })),
         ),
       })

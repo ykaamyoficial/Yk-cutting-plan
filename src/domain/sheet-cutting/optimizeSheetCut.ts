@@ -60,6 +60,7 @@ function buildOutput(
   for (const item of input.items) {
     itemSummaries.set(item.id, {
       itemId: item.id,
+      ...(item.name ? { name: item.name } : {}),
       widthMm: item.widthMm,
       heightMm: item.heightMm,
       requestedQuantity: item.quantity,

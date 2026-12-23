@@ -2147,3 +2147,225 @@
     display: none !important;
   }
 }
+
+/* Piece names: a name field first in every measure row */
+.items-table__header--sheet,
+.item-row--sheet {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr) 40px;
+}
+
+.items-table__header--linear,
+.item-row--linear {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) 40px;
+}
+
+.item-row__name {
+  font-weight: 500;
+}
+
+.item-row__fit-error {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .item-row--sheet {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 62px 40px;
+    grid-template-areas:
+      'name name name name'
+      'w l q del';
+  }
+  .item-row--sheet > .item-row__name {
+    grid-area: name;
+    height: 40px;
+    font-size: 15px;
+  }
+  .item-row--sheet > :nth-child(2) {
+    grid-area: w;
+  }
+  .item-row--sheet > :nth-child(3) {
+    grid-area: l;
+  }
+  .item-row--sheet > :nth-child(4) {
+    grid-area: q;
+  }
+  .item-row--sheet > :nth-child(5) {
+    grid-area: del;
+  }
+  .items-table__header--sheet {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 62px 40px;
+  }
+  .items-table__name-head {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .item-row--linear {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) 40px;
+    grid-template-areas:
+      'name name name'
+      'len qty del';
+    align-items: center;
+  }
+  .item-row--linear > .item-row__name {
+    grid-area: name;
+    height: 40px;
+    font-size: 15px;
+  }
+  .item-row--linear > :nth-child(2) {
+    grid-area: len;
+  }
+  .item-row--linear > :nth-child(3) {
+    grid-area: qty;
+  }
+  .item-row--linear > .icon-button {
+    grid-area: del;
+    grid-column: auto;
+    justify-self: center;
+    margin-top: 0;
+  }
+  .items-table__header--linear {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) 40px;
+  }
+}
+
+.leftover-actions__premium {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.leftover-actions__text .badge-premium {
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+/* Piece labels (sticker sheet) */
+.labels-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  padding: 4px;
+}
+
+.piece-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 96px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border-medium);
+  border-radius: 6px;
+  background: #ffffff;
+  color: #17181a;
+  overflow: hidden;
+}
+
+.piece-label__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.piece-label__name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.piece-label__check {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #17181a;
+  border-radius: 2px;
+}
+
+.piece-label__size {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.piece-label__meta {
+  font-size: 11px;
+  color: #5c5d61;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media print {
+  /* Only the label sheet uses these margins; the report keeps the printer's own. */
+  @page labels {
+    size: A4;
+    margin: 12.9mm 7.25mm;
+  }
+
+  .labels-sheet {
+    page: labels;
+    grid-template-columns: repeat(3, 63.5mm);
+    grid-auto-rows: 33.9mm;
+    column-gap: 2.5mm;
+    row-gap: 0;
+    padding: 0;
+  }
+
+  .piece-label {
+    min-height: 0;
+    height: 33.9mm;
+    border: none;
+    border-radius: 0;
+    padding: 2.5mm 3mm;
+    break-inside: avoid;
+  }
+
+  .piece-label__name {
+    font-size: 11pt;
+  }
+
+  .piece-label__size {
+    font-size: 13pt;
+  }
+
+  .piece-label__meta {
+    font-size: 7.5pt;
+  }
+}
+
+/* Report window: title and buttons on top, Relatório | Etiquetas below on a phone */
+.report-modal__toolbar {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .report-modal__toolbar {
+    padding: 12px 14px;
+  }
+  /* The Relatório | Etiquetas switch already says what this is: the title stays for screen readers only. */
+  .report-modal__toolbar-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .report-modal__toolbar-actions {
+    margin-left: auto;
+  }
+  .report-modal__toolbar .segmented-control {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .report-modal__toolbar .segmented-control__option {
+    flex: 1;
+  }
+  .report-modal__toolbar-actions .btn {
+    padding: 0 14px;
+  }
+}

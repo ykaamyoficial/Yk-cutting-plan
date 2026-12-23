@@ -32,6 +32,8 @@ export type StockKind = 'new' | 'leftover'
 
 export interface CuttingItem {
   id: string
+  /** Optional name, like "travessa". Missing in older orders. */
+  name?: string
   lengthMm: number | null
   quantity: number | null
 }
@@ -69,6 +71,8 @@ export interface CuttingBarResult {
 
 export interface CuttingPieceResult {
   lengthMm: number
+  /** Name typed for this piece, set after the calculation. */
+  name?: string
 }
 
 export type OptimizationStatus = 'proven_minimum' | 'best_found'

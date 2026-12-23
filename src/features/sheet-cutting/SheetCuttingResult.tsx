@@ -115,6 +115,7 @@ export function SheetCuttingResult({
   onOpenReport,
 }: SheetCuttingResultProps) {
   const colorMap = useMemo(() => buildColorMapByKey(result.items, (item) => item.itemId), [result.items])
+  const names = useMemo(() => new Map(result.items.filter((item) => item.name).map((item) => [item.itemId, item.name as string])), [result.items])
   const groups = useMemo(() => groupIdenticalLayouts(result.sheets), [result.sheets])
   const delayStep = groups.length > 0 ? Math.min(0.04, MAX_TOTAL_ANIMATION_DELAY_SECONDS / groups.length) : 0
   const [current, setCurrent] = useState(0)
@@ -228,6 +229,7 @@ export function SheetCuttingResult({
                 ariaLabel={`Desenho da ${sheetLabel(g).toLowerCase()}. Toque para abrir em tela cheia.`}
                 edgeMarginMm={result.edgeMarginMm ?? 0}
                 delaySeconds={index * delayStep}
+                names={names}
               />
             </div>
           </div>
@@ -249,7 +251,7 @@ export function SheetCuttingResult({
             <div className="sheet-item-summary__row" key={item.itemId}>
               <span className="sheet-item-summary__swatch" style={{ backgroundColor: colorMap.get(item.itemId) }} />
               <span>
-                {item.widthMm} × {item.heightMm} mm
+                {item.widthMm} × {item.heightMm} mm{item.name ? ` · ${item.name}` : ''}
               </span>
               <span>{item.requestedQuantity}</span>
               <span>{item.placedQuantity}</span>
@@ -284,6 +286,7 @@ export function SheetCuttingResult({
           sheetWidthMm={sheetWidthMm}
           sheetHeightMm={sheetHeightMm}
           colorMap={colorMap}
+          names={names}
           edgeMarginMm={result.edgeMarginMm ?? 0}
           sheetLabel={sheetLabel}
         />

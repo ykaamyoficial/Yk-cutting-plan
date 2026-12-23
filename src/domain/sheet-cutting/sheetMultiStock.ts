@@ -278,7 +278,7 @@ function buildOutput(input: OptimizeSheetCutInput, stocks: readonly Stock[], she
 
   const summaries = new Map<string, SheetItemSummary>()
   for (const item of input.items) {
-    summaries.set(item.id, { itemId: item.id, widthMm: item.widthMm, heightMm: item.heightMm, requestedQuantity: item.quantity, placedQuantity: 0 })
+    summaries.set(item.id, { itemId: item.id, ...(item.name ? { name: item.name } : {}), widthMm: item.widthMm, heightMm: item.heightMm, requestedQuantity: item.quantity, placedQuantity: 0 })
   }
   for (const layout of layouts) for (const p of layout.placements) {
     const summary = summaries.get(p.itemId)

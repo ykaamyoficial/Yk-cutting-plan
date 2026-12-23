@@ -13,6 +13,7 @@ interface SheetFullscreenProps {
   sheetWidthMm: number
   sheetHeightMm: number
   colorMap: Map<string, string>
+  names?: ReadonlyMap<string, string>
   edgeMarginMm: number
   sheetLabel: (group: LayoutGroup) => string
 }
@@ -30,6 +31,7 @@ export function SheetFullscreen({
   sheetWidthMm,
   sheetHeightMm,
   colorMap,
+  names,
   edgeMarginMm,
   sheetLabel,
 }: SheetFullscreenProps) {
@@ -97,6 +99,7 @@ export function SheetFullscreen({
           ariaLabel={`Desenho da ${sheetLabel(group).toLowerCase()}`}
           edgeMarginMm={edgeMarginMm}
           animate={false}
+          names={names}
         />
       </div>
       <footer className="sheet-full__nav">

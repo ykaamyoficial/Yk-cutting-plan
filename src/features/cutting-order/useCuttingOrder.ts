@@ -1,12 +1,34 @@
 import { runLinearCut } from '../../workers/runCutting'
 import { validatePlan } from '../../domain/cutting/validation'
-import type { CuttingItem, CuttingOrder, CuttingPlan, CuttingPlanResult, PlanStock, StockOption } from '../../domain/cutting/types'
+import type { CuttingBarResult, CuttingItem, CuttingOrder, CuttingPlan, CuttingPlanResult, PlanStock, StockOption } from '../../domain/cutting/types'
 import { createId } from '../../shared/utils/id'
 import { isOrderLike, usePersistentState } from '../../shared/hooks/usePersistentState'
 import { readSettings } from '../../settings/settings'
 
 function createEmptyItem(): CuttingItem {
   return { id: createId(), lengthMm: null, quantity: null }
+}
+
+/**
+ * The engine joins equal lengths, so names are given back afterwards: each
+ * length's pieces take the names of its rows, in the order the rows were typed.
+ */
+export function nameBarPieces(bars: CuttingBarResult[], items: ReadonlyArray<{ lengthMm: number | null; quantity: number | null; name?: string }>): CuttingBarResult[] {
+  if (!items.some((item) => item.name?.trim())) return bars
+  const queues = new Map<number, string[]>()
+  for (const item of items) {
+    if (item.lengthMm === null || item.quantity === null) continue
+    const queue = queues.get(item.lengthMm) ?? []
+    for (let k = 0; k < item.quantity; k++) queue.push(item.name?.trim() ?? '')
+    queues.set(item.lengthMm, queue)
+  }
+  return bars.map((bar) => ({
+    ...bar,
+    pieces: bar.pieces.map((piece) => {
+      const name = queues.get(piece.lengthMm)?.shift()
+      return name ? { ...piece, name } : piece
+    }),
+  }))
 }
 
 /** The typed sizes that are complete (a length, and a count for leftovers). */
@@ -156,13 +178,14 @@ export function useCuttingOrder() {
         })),
       })
 
+      const bars = nameBarPieces(output.bars, validItems)
       const result: CuttingPlanResult = {
         stockLengthMm: plan.stockLengthMm as number,
         kerfMm: plan.kerfMm as number,
         requiredStockCount: output.requiredStockCount,
         usedLeftoverCount: output.usedLeftoverCount,
         totalRequestedPieces,
-        bars: output.bars,
+        bars,
         optimizationStatus: output.optimizationStatus,
         calculationTimeMs: output.calculationTimeMs,
       }

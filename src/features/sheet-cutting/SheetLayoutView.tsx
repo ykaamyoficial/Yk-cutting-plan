@@ -13,6 +13,8 @@ interface SheetLayoutViewProps {
   edgeMarginMm?: number
   delaySeconds?: number
   animate?: boolean
+  /** Piece names by measure id, written under the measure where they fit. */
+  names?: ReadonlyMap<string, string>
 }
 
 
@@ -35,10 +37,15 @@ export function SheetLayoutView({
   edgeMarginMm = 0,
   delaySeconds = 0,
   animate = true,
+  names,
 }: SheetLayoutViewProps) {
   const hatchId = `sobra-${useId().replace(/:/g, '')}`
   const hatchStepMm = Math.max(sheetWidthMm, sheetHeightMm) / 60
-  const { labels, numbered } = planLabels(placements, sheetWidthMm, sheetHeightMm)
+  const { labels, numbered } = planLabels(placements, sheetWidthMm, sheetHeightMm, names)
+  // Every named measure on this sheet, with its color, so each piece can be found by name.
+  const namedHere = names
+    ? [...new Map(placements.filter((p) => names.get(p.itemId)).map((p) => [p.itemId, p])).values()]
+    : []
 
   return (
     <>
@@ -93,9 +100,13 @@ export function SheetLayoutView({
           const cx = placement.xMm + placement.widthMm / 2
           const cy = placement.yMm + placement.heightMm / 2
           const transform = label.mode === 'vertical' ? `rotate(-90 ${cx} ${cy})` : undefined
+          const nameText = label.mode !== 'number' ? label.name : undefined
+          const twoLines = nameText !== undefined
+          const nameSize = label.mode !== 'number' ? (label.nameFontSizeMm ?? 0) : 0
+          const shift = twoLines ? (nameSize * 0.6 + label.fontSizeMm * 0.1) : 0
           const textProps = {
             x: cx,
-            y: cy,
+            y: cy - shift,
             fontSize: label.fontSizeMm,
             textAnchor: 'middle' as const,
             dominantBaseline: 'central' as const,
@@ -125,6 +136,23 @@ export function SheetLayoutView({
               <text {...textProps} className="sheet-layout-view__label" data-mode={label.mode}>
                 {label.text}
               </text>
+              {twoLines && (
+                <>
+                  <text
+                    {...textProps}
+                    y={cy + label.fontSizeMm * 0.55 + nameSize * 0.15}
+                    fontSize={nameSize}
+                    className="sheet-layout-view__label-halo"
+                    strokeWidth={nameSize * 0.14}
+                    aria-hidden="true"
+                  >
+                    {nameText}
+                  </text>
+                  <text {...textProps} y={cy + label.fontSizeMm * 0.55 + nameSize * 0.15} fontSize={nameSize} className="sheet-layout-view__label sheet-layout-view__label--name">
+                    {nameText}
+                  </text>
+                </>
+              )}
             </g>
           )
         })}
@@ -138,6 +166,16 @@ export function SheetLayoutView({
           vectorEffect="non-scaling-stroke"
         />
       </motion.svg>
+      {namedHere.length > 0 && (
+        <ul className="sheet-layout-numbers sheet-layout-names" aria-label="Nomes das peças desta chapa">
+          {namedHere.map((p) => (
+            <li key={p.itemId}>
+              <span className="sheet-layout-numbers__swatch" style={{ backgroundColor: colorMap.get(p.itemId) }} />
+              {names?.get(p.itemId)} · {p.originalWidthMm} × {p.originalHeightMm} mm
+            </li>
+          ))}
+        </ul>
+      )}
       {numbered.length > 0 && (
         <ul className="sheet-layout-numbers" aria-label="Peças numeradas no desenho">
           {numbered.map((entry) => (
@@ -145,7 +183,7 @@ export function SheetLayoutView({
               <span className="sheet-layout-numbers__swatch" style={{ backgroundColor: colorMap.get(entry.itemId) }}>
                 {entry.number}
               </span>
-              {entry.measure} mm
+              {entry.measure} mm{entry.name ? ` · ${entry.name}` : ''}
             </li>
           ))}
         </ul>

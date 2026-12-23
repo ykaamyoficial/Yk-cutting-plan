@@ -28,9 +28,24 @@ export interface SheetCuttingPlan {
   /** Strip left uncut along all four edges of the sheet, in mm. Older saved plans lack it: read as 0. */
   edgeMarginMm?: number | null
   allowRotation: boolean
+  /** Other sheet sizes for this plan: more new sizes, and leftovers to use first. Missing in older orders. */
+  extraStocks?: SheetPlanStock[]
   items: SheetCuttingItem[]
   result: SheetCuttingResult | null
   calculationStatus: CalculationStatus
+}
+
+/** `new`: a whole sheet bought for the job. `leftover`: a piece already in the shop, used before new sheets. */
+export type SheetStockKind = 'new' | 'leftover'
+
+/** A sheet size the plan may use besides the main one (as typed, may be incomplete). */
+export interface SheetPlanStock {
+  id: string
+  widthMm: number | null
+  lengthMm: number | null
+  /** Leftovers always have a count; new sheets leave it empty (as many as needed). */
+  quantity: number | null
+  kind: SheetStockKind
 }
 
 // ---------------------------------------------------------------------------
@@ -77,6 +92,13 @@ export interface SheetPiecePlacement {
 
 export interface OptimizedSheetLayout {
   sheetNumber: number
+  /** Size of the sheet this layout is cut from. Missing in older results: the plan's main size. */
+  stockWidthMm?: number
+  stockHeightMm?: number
+  /** Missing in older results: a new sheet. */
+  stockKind?: SheetStockKind
+  /** Id of the plan stock it came from (main size: absent). */
+  stockId?: string
   placements: SheetPiecePlacement[]
   usedAreaMm2: number
   utilizationPercentage: number
@@ -92,9 +114,20 @@ export interface SheetItemSummary {
   placedQuantity: number
 }
 
+export interface SheetStockOption {
+  id: string
+  widthMm: number
+  heightMm: number
+  /** null: as many as needed. */
+  quantity: number | null
+  kind: SheetStockKind
+}
+
 export interface OptimizeSheetCutInput {
   sheetWidthMm: number
   sheetHeightMm: number
+  /** More sheet sizes (other new sizes and leftovers). Without it the plan uses only the main size. */
+  extraStocks?: SheetStockOption[]
   kerfMm: number
   /** Strip left uncut along all four edges of the sheet, in mm (default 0). */
   edgeMarginMm?: number
@@ -104,7 +137,10 @@ export interface OptimizeSheetCutInput {
 }
 
 export interface OptimizeSheetCutOutput {
+  /** New whole sheets needed. Leftovers used are counted apart, in usedLeftoverCount. */
   requiredSheetCount: number
+  /** Leftover pieces the plan uses (0 or absent when none). */
+  usedLeftoverCount?: number
   /** Proven minimum number of sheets (area and large-piece bounds). */
   lowerBoundSheetCount?: number
   /** proven_minimum when the plan reaches the lower bound. */

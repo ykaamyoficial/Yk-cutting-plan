@@ -27,14 +27,32 @@ export function validateOptimizationResult(
     totalRequestedQuantity += item.quantity
   }
 
+  // Every bar must be the main length, another new length of the plan, or one of its leftovers (within the count).
+  const allowedLengths = new Set<number>([stockLengthMm])
+  const leftoverLimit = new Map<string, number>()
+  for (const stock of input.extraStocks ?? []) {
+    allowedLengths.add(stock.lengthMm)
+    if (stock.kind === 'leftover') leftoverLimit.set(stock.id, (leftoverLimit.get(stock.id) ?? 0) + (stock.quantity ?? 0))
+  }
+  const leftoverUse = new Map<string, number>()
+
   const producedCounts = new Map<number, number>()
   let totalProducedPieces = 0
 
   for (const bar of output.bars) {
     const lengths = bar.pieces.map((piece) => piece.lengthMm)
-    const metrics = computeBarMetrics(lengths, stockLengthMm, kerfMm)
+    const barLength = bar.stockLengthMm ?? stockLengthMm
+    const metrics = computeBarMetrics(lengths, barLength, kerfMm)
 
-    if (metrics.consumedLengthMm > stockLengthMm) {
+    if (!allowedLengths.has(barLength)) {
+      errors.push(`A barra ${bar.barNumber} tem um comprimento que não está no plano.`)
+    }
+    if (bar.stockKind === 'leftover') {
+      const key = bar.stockId ?? ''
+      leftoverUse.set(key, (leftoverUse.get(key) ?? 0) + 1)
+    }
+
+    if (metrics.consumedLengthMm > barLength) {
       errors.push(`A barra ${bar.barNumber} ultrapassa o comprimento disponível da barra inteira.`)
     }
     if (metrics.piecesLengthMm !== bar.piecesLengthMm) {
@@ -76,8 +94,16 @@ export function validateOptimizationResult(
     errors.push('A quantidade total de peças produzidas não corresponde ao total solicitado.')
   }
 
-  if (output.requiredStockCount !== output.bars.length) {
+  for (const [id, used] of leftoverUse) {
+    if (used > (leftoverLimit.get(id) ?? 0)) errors.push('O plano usa mais sobras do que as informadas.')
+  }
+
+  const leftoverBars = output.bars.filter((bar) => bar.stockKind === 'leftover').length
+  if (output.requiredStockCount !== output.bars.length - leftoverBars) {
     errors.push('A quantidade de barras informada não corresponde ao número de barras do resultado.')
+  }
+  if ((output.usedLeftoverCount ?? 0) !== leftoverBars) {
+    errors.push('A quantidade de sobras informada não corresponde ao resultado.')
   }
 
   return { isValid: errors.length === 0, errors }

@@ -4,6 +4,7 @@ import { compareLayoutScores, scoreLayout, type LayoutScore } from './layoutScor
 import { HEURISTICS, packAllPieces, type Heuristic, type WorkingSheet } from './maxRects'
 import { SORT_STRATEGY_NAMES, sortPieces, type SheetSortStrategyName } from './pieceSortStrategies'
 import { validateSheetCutResult } from './resultValidator'
+import { optimizeMultiSheet, usableSheetStocks } from './sheetMultiStock'
 import { finiteBestStripPlan, isGuillotine, measureOrder, stripPlan } from './stripPacking'
 import type {
   ExpandedSheetPiece,
@@ -329,6 +330,21 @@ function optimizeCore(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
  * and leftover still count the whole sheet, since the margin strip is lost material.
  */
 export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
+  const extras = usableSheetStocks(input)
+  if (extras.length > 0) {
+    const output = optimizeMultiSheet(input, extras, optimizeSingleSize)
+    const validation = validateSheetCutResult(input, output)
+    if (!validation.isValid) {
+      console.error('Resultado do corte de chapas reprovado na validação:', validation.errors)
+      throw new Error('invalid_sheet_cutting_result')
+    }
+    return output
+  }
+  return optimizeSingleSize({ ...input, extraStocks: undefined })
+}
+
+/** The plan on one sheet size only (the engine as it always was). */
+export function optimizeSingleSize(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
   const marginMm = input.edgeMarginMm ?? 0
   if (!Number.isFinite(marginMm) || marginMm < 0) throw new Error('sheet_cut_invalid_margin')
   if (2 * marginMm >= input.sheetWidthMm || 2 * marginMm >= input.sheetHeightMm) {

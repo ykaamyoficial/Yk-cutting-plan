@@ -47,11 +47,38 @@ export function validateSheetCutResult(
 ): SheetResultValidation {
   const errors: string[] = []
 
-  if (output.requiredSheetCount <= 0) {
+  if (output.sheets.length <= 0) {
     errors.push('A quantidade de chapas deve ser maior que zero.')
   }
-  if (output.sheets.length !== output.requiredSheetCount) {
+  const leftoverSheets = output.sheets.filter((sheet) => sheet.stockKind === 'leftover').length
+  if (output.sheets.length !== output.requiredSheetCount + leftoverSheets) {
     errors.push('O número de desenhos de chapa não corresponde à quantidade de chapas necessárias.')
+  }
+  if ((output.usedLeftoverCount ?? 0) !== leftoverSheets) {
+    errors.push('A quantidade de sobras informada não corresponde ao resultado.')
+  }
+
+  // Every sheet must be the main size, another new size of the plan, or one of its leftovers (within the count).
+  const allowedSizes = new Set<string>([`${input.sheetWidthMm}x${input.sheetHeightMm}`])
+  const leftoverLimit = new Map<string, number>()
+  for (const stock of input.extraStocks ?? []) {
+    allowedSizes.add(`${stock.widthMm}x${stock.heightMm}`)
+    if (stock.kind === 'leftover') leftoverLimit.set(stock.id, (leftoverLimit.get(stock.id) ?? 0) + (stock.quantity ?? 0))
+  }
+  const leftoverUse = new Map<string, number>()
+  let expectedSheetAreaMm2 = 0
+  for (const sheet of output.sheets) {
+    const w = sheet.stockWidthMm ?? input.sheetWidthMm
+    const h = sheet.stockHeightMm ?? input.sheetHeightMm
+    expectedSheetAreaMm2 += w * h
+    if (!allowedSizes.has(`${w}x${h}`)) errors.push(`A chapa ${sheet.sheetNumber} tem um tamanho que não está no plano.`)
+    if (sheet.stockKind === 'leftover') {
+      const key = sheet.stockId ?? ''
+      leftoverUse.set(key, (leftoverUse.get(key) ?? 0) + 1)
+    }
+  }
+  for (const [id, used] of leftoverUse) {
+    if (used > (leftoverLimit.get(id) ?? 0)) errors.push('O plano usa mais sobras do que as informadas.')
   }
 
   const requestedTotal = input.items.reduce((sum, item) => sum + item.quantity, 0)
@@ -75,6 +102,8 @@ export function validateSheetCutResult(
 
   for (const sheet of output.sheets) {
     totalPlacements += sheet.placements.length
+    const sheetWidthMm = sheet.stockWidthMm ?? input.sheetWidthMm
+    const sheetHeightMm = sheet.stockHeightMm ?? input.sheetHeightMm
 
     for (const placement of sheet.placements) {
       if (seenInstanceIds.has(placement.instanceId)) {
@@ -90,14 +119,14 @@ export function validateSheetCutResult(
       }
       const marginMm = input.edgeMarginMm ?? 0
       if (marginMm > 0 && (placement.xMm < marginMm - 1e-6 || placement.yMm < marginMm - 1e-6 ||
-          placement.xMm + placement.widthMm > input.sheetWidthMm - marginMm + 1e-6 ||
-          placement.yMm + placement.heightMm > input.sheetHeightMm - marginMm + 1e-6)) {
+          placement.xMm + placement.widthMm > sheetWidthMm - marginMm + 1e-6 ||
+          placement.yMm + placement.heightMm > sheetHeightMm - marginMm + 1e-6)) {
         errors.push(`A peça ${placement.instanceId} da chapa ${sheet.sheetNumber} invade a margem das bordas.`)
       }
-      if (placement.xMm + placement.widthMm > input.sheetWidthMm + 1e-6) {
+      if (placement.xMm + placement.widthMm > sheetWidthMm + 1e-6) {
         errors.push(`A peça ${placement.instanceId} da chapa ${sheet.sheetNumber} ultrapassa a largura da chapa.`)
       }
-      if (placement.yMm + placement.heightMm > input.sheetHeightMm + 1e-6) {
+      if (placement.yMm + placement.heightMm > sheetHeightMm + 1e-6) {
         errors.push(`A peça ${placement.instanceId} da chapa ${sheet.sheetNumber} ultrapassa o comprimento da chapa.`)
       }
 
@@ -144,7 +173,7 @@ export function validateSheetCutResult(
     errors.push('A área total das peças foi calculada incorretamente.')
   }
 
-  const expectedTotalSheetAreaM2 = (input.sheetWidthMm * input.sheetHeightMm * output.requiredSheetCount) / 1_000_000
+  const expectedTotalSheetAreaM2 = expectedSheetAreaMm2 / 1_000_000
   if (Math.abs(expectedTotalSheetAreaM2 - output.totalSheetAreaM2) > 1e-6) {
     errors.push('A área total das chapas utilizadas foi calculada incorretamente.')
   }

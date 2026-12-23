@@ -166,8 +166,9 @@ describe('optimizeSheetCut', () => {
       items: [item('a', 500, 500, 10), item('b', 100, 500, 20)],
     }
 
-    const first = optimizeSheetCut(input)
-    const second = optimizeSheetCut(input)
+    // Everything but the time it took.
+    const { calculationTimeMs: _firstTime, ...first } = optimizeSheetCut(input)
+    const { calculationTimeMs: _secondTime, ...second } = optimizeSheetCut(input)
     expect(second).toEqual(first)
   })
 })

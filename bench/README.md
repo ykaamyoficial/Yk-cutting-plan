@@ -66,3 +66,17 @@ Nos casos de ótimo conhecido, todos os motores ficam 1 chapa acima. O CP-SAT do
 Testados e deixados de fora por não salvarem nenhuma chapa: montar planos a partir de um banco de layouts (cobertura de conjuntos, Monaci e Toth), esvaziar a chapa mais vazia com trocas (Lodi, Martello e Vigo) e encher chapa por chapa com cortes de guilhotina.
 
 Ficaram: um limite inferior mais forte (peças mais largas ou mais altas que meia chapa, Martello e Vigo), que prova o mínimo de meia-chapa em 2 ms, e a parada antecipada: as tentativas param quando um terço do tempo passa sem salvar chapa (de 2 s para cerca de 0,7 s nos casos travados).
+
+## Chapas em fileiras retas e auditorias (23/12/2026)
+
+Novo nas chapas: planos em faixas retas (cada faixa recebe as peças por uma mochila, a faixa que menos perde vai primeiro), com correção de valores entre rodadas; o "finite best strip" (Berkey e Wang; Lodi, Martello e Vigo), que corta o pedido todo em faixas e arruma as faixas nas chapas com o motor de barras; desempate por última chapa mais vazia e depois por chapas cortadas só com cortes retos de ponta a ponta; e um polimento que refaz em fileiras retas a chapa que precisaria de corte interrompido.
+
+Auditoria (`bench/audit`: `gen.py` gera os pedidos com semente fixa, `check.py` confere cada plano por fora, `baseline.py` é uma prateleira simples independente, `quality.py` conta cortes interrompidos). "Antes" é o motor do commit 88d9899, 2 s por pedido:
+
+| Rodada | Chapas antes | Chapas agora | Barras antes | Barras agora |
+| --- | --- | --- | --- | --- |
+| 1 (semente 101, 24 + 16 pedidos) | 104 (74,5%) | 104 (74,5%) | 672 | 672 |
+| 2 (semente 202, pedidos novos) | 137 (70,3%) | 135 (71,2%) | 564 | 564 |
+| 3 (semente 303, pedidos novos) | 123 (79,9%) | 123 (79,9%) | 444 | 444 |
+
+Chapas com corte interrompido na rodada 1: de 20 para 4 (em 104). Todos os planos passaram na conferência independente; a prateleira simples nunca ganhou do motor. Na rodada 2, o motor do servidor do Almox+ (OR-Tools, 10 s) usou 702 entre chapas e barras, o motor novo 699. Barras b101-05 e b101-09 ficam 1 acima do limite também no OR-Tools com 120 s.

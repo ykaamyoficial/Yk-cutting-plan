@@ -287,3 +287,31 @@ describe('promoção do anual', () => {
     vi.useRealTimers()
   })
 })
+
+describe('cartão no próprio site (formulário do Mercado Pago)', () => {
+  it('com o código do cartão, a assinatura mensal já nasce autorizada no e-mail da conta e pelo preço do servidor', async () => {
+    const response = await checkout({ request: post('/api/checkout', { plan: 'monthly', cardToken: 'tok_abc12345' }), env })
+    expect(await response.json()).toMatchObject({ ok: true })
+    const sent = fake.calls.find((c) => c.url.endsWith('/preapproval'))?.body as Record<string, unknown> & { auto_recurring: { transaction_amount: number } }
+    expect(sent).toMatchObject({ card_token_id: 'tok_abc12345', status: 'authorized', payer_email: 'cliente@teste.com' })
+    expect(sent.auto_recurring.transaction_amount).toBe(19.9)
+    // Access still waits for the approved charge.
+    expect(isActive(sub(), new Date())).toBe(false)
+  })
+
+  it('código de cartão estranho, ou no anual, é recusado sem chamar o Mercado Pago', async () => {
+    expect((await checkout({ request: post('/api/checkout', { plan: 'monthly', cardToken: '<script>' }), env })).status).toBe(400)
+    expect((await checkout({ request: post('/api/checkout', { plan: 'yearly', cardToken: 'tok_abc12345' }), env })).status).toBe(400)
+    expect(fake.calls.some((c) => c.url.includes('mercadopago'))).toBe(false)
+  })
+
+  it('cartão recusado pelo Mercado Pago vira uma mensagem clara', async () => {
+    const original = globalThis.fetch
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) =>
+      input.endsWith('/preapproval') ? new Response('{"message":"card rejected"}', { status: 400 }) : original(input, init),
+    )
+    const response = await checkout({ request: post('/api/checkout', { plan: 'monthly', cardToken: 'tok_abc12345' }), env })
+    expect(response.status).toBe(402)
+    expect(await response.json()).toEqual({ error: 'O cartão foi recusado. Confira os dados ou use outro cartão.' })
+  })
+})

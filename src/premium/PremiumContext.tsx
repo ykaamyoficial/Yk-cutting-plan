@@ -109,6 +109,16 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
         window.location.assign(url)
         return { error: null }
       },
+      async subscribeWithCard(cardToken) {
+        const result = await postWithSession('/api/checkout', { plan: 'monthly', cardToken })
+        if (!result.ok) return { error: typeof result.body.error === 'string' ? result.body.error : 'O cartão não passou. Tente de novo.' }
+        // Premium opens when Mercado Pago confirms the first charge: look again a few times.
+        for (const wait of [2000, 4000, 8000, 15000]) {
+          await new Promise((resolve) => window.setTimeout(resolve, wait))
+          await refreshSubscription()
+        }
+        return { error: null }
+      },
       async cancelSubscription(refund) {
         const result = await postWithSession('/api/subscription/cancel', { refund })
         await refreshSubscription()

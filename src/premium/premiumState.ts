@@ -23,6 +23,8 @@ export interface PremiumState {
   sendLoginLink: (email: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   startCheckout: (plan: PlanId) => Promise<{ error: string | null }>
+  /** Monthly plan with Mercado Pago's card form on the site: sends only the card token. */
+  subscribeWithCard: (cardToken: string) => Promise<{ error: string | null }>
   cancelSubscription: (refund: boolean) => Promise<{ error: string | null; refunded?: boolean }>
   refreshSubscription: () => Promise<void>
   /** Opens the Premium window (plans, login, subscribe). Set by the app shell. */

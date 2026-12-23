@@ -4,7 +4,7 @@ O código do Premium já está pronto. Enquanto as configurações abaixo não f
 
 **Como funciona:** a pessoa entra com um link que chega no e-mail (sem senha, pelo Supabase) e escolhe o plano:
 
-- **Mensal, R$ 19,90:** assinatura no cartão, renova todo mês até ela cancelar em Conta.
+- **Mensal, R$ 19,90:** assinatura no cartão, renova todo mês até ela cancelar em Conta. A pessoa digita o cartão no formulário seguro do próprio Mercado Pago, dentro do site (os números vão direto para o Mercado Pago). Isso evita a exigência da página de assinatura do Mercado Pago, que recusa o pagamento quando a conta do Mercado Pago da pessoa tem outro e-mail. Sem `VITE_MP_PUBLIC_KEY`, o mensal volta a abrir a página do Mercado Pago.
 - **Anual, R$ 199 (R$ 179 na promoção de lançamento):** pago uma vez, no cartão à vista ou no Pix. Não renova sozinho.
 
 Ela paga na página do Mercado Pago. O Mercado Pago avisa o site, o site confere o pagamento direto no Mercado Pago e libera o Premium até uma data (`access_until`). Quem decide o acesso é essa data, guardada no banco de dados: quando ela passa, o Premium fecha sozinho, mesmo sem aviso nenhum. Cada pagamento conta uma vez só, por mais que o aviso se repita, e aviso sem a assinatura secreta do Mercado Pago é recusado.
@@ -63,6 +63,7 @@ O GitHub Pages mostra só a parte grátis, porque não roda as funções do serv
 | `PREMIUM_PRICE_YEARLY_BRL` | `199` | Text |
 | `PREMIUM_PROMO_YEARLY_BRL` | `179` | Text |
 | `PREMIUM_PROMO_UNTIL` | último dia da promoção, por exemplo `2027-02-28` (30 dias depois de abrir o Premium) | Text |
+| `VITE_MP_PUBLIC_KEY` | **Public Key** do Mercado Pago (Credenciais, ao lado do Access Token; teste, depois produção) | Text |
 | `VITE_SELLER_NAME` | seu nome ou razão social | Text |
 | `VITE_SELLER_DOCUMENT` | seu CPF ou CNPJ | Text |
 | `VITE_SELLER_EMAIL` | e-mail de atendimento | Text |

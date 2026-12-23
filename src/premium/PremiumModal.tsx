@@ -3,7 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '../components/ui/Button'
 import { IconButton } from '../components/ui/IconButton'
 import { Modal } from '../components/ui/Modal'
-import { IS_PREVIEW } from './config'
+import { IS_PREVIEW, MP_PUBLIC_KEY } from './config'
+import { CardForm } from './CardForm'
 import { PlanPicker } from './PlanPicker'
 import { formatDate, formatPrice, usePremium, type PlanId } from './premiumState'
 
@@ -149,10 +150,21 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
               {premium.display === 'ended' && ' Seu Premium terminou. Suas ordens e materiais na nuvem continuam guardados e voltam quando você assinar de novo.'}
             </p>
             <PlanPicker prices={premium.prices} value={plan} onChange={setPlan} />
+            {plan === 'monthly' && MP_PUBLIC_KEY && premium.display !== 'pending' && (
+              <CardForm
+                amount={premium.prices.monthly}
+                onToken={async (token) => {
+                  const result = await premium.subscribeWithCard(token)
+                  return result.error
+                }}
+              />
+            )}
             <div className="premium-modal__actions">
-              <Button variant="primary" icon={<Crown size={16} />} onClick={handleSubscribe} loading={busy} loadingLabel="Abrindo...">
-                {plan === 'monthly' ? `Assinar por ${formatPrice(premium.prices.monthly)} por mês` : `Pagar ${formatPrice(premium.prices.yearly)} pelo ano`}
-              </Button>
+              {!(plan === 'monthly' && MP_PUBLIC_KEY) && (
+                <Button variant="primary" icon={<Crown size={16} />} onClick={handleSubscribe} loading={busy} loadingLabel="Abrindo...">
+                  {plan === 'monthly' ? `Assinar por ${formatPrice(premium.prices.monthly)} por mês` : `Pagar ${formatPrice(premium.prices.yearly)} pelo ano`}
+                </Button>
+              )}
               {premium.display === 'pending' && (
                 <Button variant="secondary" onClick={() => void premium.refreshSubscription()}>
                   Já paguei, atualizar

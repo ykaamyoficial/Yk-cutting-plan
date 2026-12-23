@@ -2853,3 +2853,8 @@
   color: var(--text-secondary);
 }
 .plan-picker__terms a { color: var(--accent-primary); }
+
+.card-form {
+  display: grid;
+  gap: 8px;
+}

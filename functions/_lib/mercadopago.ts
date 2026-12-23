@@ -36,14 +36,20 @@ export interface MercadoPagoAuthorizedPayment {
 
 const PLAN_NAME: Record<PlanId, string> = { monthly: 'mensal', yearly: 'anual' }
 
-/** Body for POST https://api.mercadopago.com/preapproval: card subscription, the payer types the card on Mercado Pago's page. */
-export function buildPreapprovalRequest(input: { userId: string; email: string; plan: PlanId; priceBrl: number; backUrl: string }) {
+/**
+ * Body for POST https://api.mercadopago.com/preapproval. Without a card token, the subscription stays
+ * pending and the payer adds the card on Mercado Pago's page (which needs a Mercado Pago account with
+ * the same e-mail). With the token from Mercado Pago's own card form on our site, it starts authorized
+ * and Mercado Pago charges the card right away: the card numbers never pass through our code.
+ */
+export function buildPreapprovalRequest(input: { userId: string; email: string; plan: PlanId; priceBrl: number; backUrl: string; cardToken?: string }) {
   return {
+    ...(input.cardToken ? { card_token_id: input.cardToken } : {}),
     reason: `Plano de Corte Premium ${PLAN_NAME[input.plan]}`,
     external_reference: buildReference(input.userId, input.plan),
     payer_email: input.email,
     back_url: input.backUrl,
-    status: 'pending',
+    status: input.cardToken ? 'authorized' : 'pending',
     auto_recurring: {
       frequency: input.plan === 'monthly' ? 1 : 12,
       frequency_type: 'months',

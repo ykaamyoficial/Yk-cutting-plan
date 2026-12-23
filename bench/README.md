@@ -8,7 +8,7 @@ Rodar o motor atual:
 TIME_LIMIT_MS=3000 BENCH_OUT=/tmp/novo.json npx vitest run --config bench/vitest.config.ts
 ```
 
-Rodar outra versão do motor (por exemplo uma cópia antiga de `src/domain`): `ENGINE_DIR=/caminho/para/domain`.
+Rodar outros casos: `CASES=/caminho/casos.json`. Rodar outra versão do motor (por exemplo uma cópia antiga de `src/domain`): `ENGINE_DIR=/caminho/para/domain`.
 
 Resultado em 23/12/2026 (barras usadas; o limite é o mínimo possível provado):
 
@@ -33,3 +33,36 @@ Resultado em 23/12/2026 (barras usadas; o limite é o mínimo possível provado)
 "Antes" travava a tela por 5 s em 4 casos de barras. Agora o cálculo roda num Web Worker, com 3 s de limite para barras e 2 s para chapas.
 
 Métodos: limites de Martello-Toth (L2) e da relaxação linear por geração de colunas (Gilmore-Gomory), arredondamento da solução linear, correção sequencial de valores (Mukhacheva e Belov), eliminação de barras e montagem por padrões do motor do Almox+, e busca exata por bin completion (Korf). Nas chapas: MaxRects com várias regras, a eliminação do Almox+ e reinícios aleatórios com semente fixa, até o limite de área.
+
+## Motor do servidor do Almox+ (com OR-Tools)
+
+Medido em 23/12/2026 com `ortools` 9.15 instalado só no computador de teste, 10 s por caso: barras 343 no total (o motor novo usa 342; a diferença é trincas-perfeitas, 26 contra 25), chapas iguais aos outros motores nos 5 casos. A camada exata de chapas do Almox+ só roda com até 40 peças e 12 chapas.
+
+## Chapas: casos mais difíceis
+
+`src/tests/fixtures/sheetCases.json` (gerados por `make_sheet_cases.py` e `make_slack_cases.py`): 5 casos de chapas cortadas inteiras (o ótimo é conhecido), 6 casos com as mesmas peças um pouco menores (o ótimo é no máximo o número de chapas de origem) e 5 casos reais.
+
+| Caso | Antes | Almox+ (heurística) | Almox+ (servidor) | Agora | Mínimo provado | Ótimo |
+| --- | --- | --- | --- | --- | --- | --- |
+| perfeito-3-fundo | 4 | 4 | 4 | 4 | 3 | 3 |
+| perfeito-10 | 11 | 11 | 11 | 11 | 10 | 10 |
+| perfeito-sem-girar | 7 | 7 | 7 | 7 | 6 | 6 |
+| perfeito-laser | 9 | (mais de 100 medidas) | (idem) | 9 | 8 | 8 |
+| perfeito-raso | 13 | 13 | 13 | 13 | 12 | 12 |
+| folga-6 | 7 | 7 | 7 | 7 | 6 | 6 |
+| folga-10 | 11 | 11 | 11 | 11 | 10 | 10 |
+| folga-sem-girar | 9 | 9 | 9 | 9 | 8 | 8 |
+| folga-laser | 7 | 7 | 7 | 7 | 6 | 6 |
+| folga-grande | 21 | (mais de 100 medidas) | (idem) | 21 | 19 | até 20 |
+| folga-fina | 13 | 13 | 13 | 13 | 12 | 12 |
+| cozinha-completa | 9 | 9 | 9 | 9 | 8 | ? |
+| guarda-roupa | 5 | 5 | 5 | 5 | 4 | ? |
+| meia-chapa | 6 | 6 | 6 | 6 | 6 (antes 5) | 6 |
+| laser-variado | 10 | 10 | 10 | 10 | 10 | 10 |
+| prateleiras | 4 | 4 | 4 | 4 | 4 | 4 |
+
+Nos casos de ótimo conhecido, todos os motores ficam 1 chapa acima. O CP-SAT do Almox+ também não achou as 6 chapas de cortes-perfeitos em 50 s (resultado: desconhecido), e provou que meia-chapa não cabe em 5.
+
+Testados e deixados de fora por não salvarem nenhuma chapa: montar planos a partir de um banco de layouts (cobertura de conjuntos, Monaci e Toth), esvaziar a chapa mais vazia com trocas (Lodi, Martello e Vigo) e encher chapa por chapa com cortes de guilhotina.
+
+Ficaram: um limite inferior mais forte (peças mais largas ou mais altas que meia chapa, Martello e Vigo), que prova o mínimo de meia-chapa em 2 ms, e a parada antecipada: as tentativas param quando um terço do tempo passa sem salvar chapa (de 2 s para cerca de 0,7 s nos casos travados).

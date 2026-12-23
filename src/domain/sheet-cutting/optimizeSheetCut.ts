@@ -106,25 +106,71 @@ function mulberry32(seed: number): () => number {
   }
 }
 
+/** Martello-Toth L2 lower bound for one-dimensional bin packing (local copy: the two cutting modules stay separate). */
+function oneDimensionalBound(sizes: readonly number[], capacity: number): number {
+  if (sizes.length === 0) return 0
+  const total = sizes.reduce((sum, size) => sum + size, 0)
+  let best = Math.ceil(total / capacity - 1e-9)
+  const alphas = new Set<number>([0])
+  for (const size of sizes) if (2 * size <= capacity) alphas.add(size)
+  for (const alpha of alphas) {
+    let n1 = 0
+    let n2 = 0
+    let slack2 = 0
+    let sum3 = 0
+    for (const size of sizes) {
+      if (size > capacity - alpha) n1++
+      else if (2 * size > capacity) {
+        n2++
+        slack2 += capacity - size
+      } else if (size >= alpha) sum3 += size
+    }
+    best = Math.max(best, n1 + n2 + Math.max(0, Math.ceil((sum3 - slack2) / capacity - 1e-9)))
+  }
+  // Sizes above a (k+1)-th of the capacity: at most k of them per bin.
+  for (let k = 2; k <= 6; k++) {
+    const count = sizes.filter((size) => size * (k + 1) > capacity).length
+    best = Math.max(best, Math.ceil(count / k))
+  }
+  return best
+}
+
 /**
- * Fewest sheets that can possibly hold the pieces: total area (with the kerf
- * around each piece), and pieces so large that no two of them fit on one sheet.
+ * Fewest sheets that can possibly hold the pieces: total area (with the kerf around
+ * each piece); pieces so large that no two of them fit on one sheet; and two
+ * one-dimensional bounds (after Martello and Vigo): pieces wider than half the sheet
+ * in every allowed orientation can never sit side by side, so on each sheet their
+ * heights add up to at most the sheet height (and the same for tall pieces and widths).
  */
 export function sheetLowerBound(pieces: readonly ExpandedSheetPiece[], sheetWidthMm: number, sheetHeightMm: number, kerfMm: number): number {
   const sheetW = sheetWidthMm + kerfMm
   const sheetH = sheetHeightMm + kerfMm
   let area = 0
   let large = 0
+  const wideHeights: number[] = []
+  const tallWidths: number[] = []
   for (const piece of pieces) {
     const w = piece.widthMm + kerfMm
     const h = piece.heightMm + kerfMm
     area += w * h
+    const orientations = piece.allowRotation && w !== h ? [[w, h], [h, w]] : [[w, h]]
+    const fitting = orientations.filter(([ow, oh]) => (ow as number) <= sheetW && (oh as number) <= sheetH)
     // Two such pieces can sit neither side by side nor one above the other, in any allowed orientation.
-    const bigAsIs = 2 * w > sheetW && 2 * h > sheetH
-    const bigRotated = 2 * h > sheetW && 2 * w > sheetH
-    if (bigAsIs && (!piece.allowRotation || bigRotated)) large++
+    if (fitting.every(([ow, oh]) => 2 * (ow as number) > sheetW && 2 * (oh as number) > sheetH)) large++
+    if (fitting.every(([ow]) => 2 * (ow as number) > sheetW)) {
+      wideHeights.push(Math.min(...fitting.map(([, oh]) => oh as number)))
+    }
+    if (fitting.every(([, oh]) => 2 * (oh as number) > sheetH)) {
+      tallWidths.push(Math.min(...fitting.map(([ow]) => ow as number)))
+    }
   }
-  return Math.max(1, Math.ceil(area / (sheetW * sheetH) - 1e-9), large)
+  return Math.max(
+    1,
+    Math.ceil(area / (sheetW * sheetH) - 1e-9),
+    large,
+    oneDimensionalBound(wideHeights, sheetH),
+    oneDimensionalBound(tallWidths, sheetW),
+  )
 }
 
 /**
@@ -135,8 +181,8 @@ export function sheetLowerBound(pieces: readonly ExpandedSheetPiece[], sheetWidt
  * 2. Almox+ elimination: tries to empty each of the 8 least-used sheets,
  *    with every placement rule (the old version tried only the emptiest).
  * 3. Randomised restarts (seeded, so results repeat): the orders are shaken
- *    a little and packed again, until the time runs out or the plan reaches
- *    the lower bound (area, and pieces too large to share a sheet).
+ *    a little and packed again, until the plan reaches the lower bound, the
+ *    time runs out, or a third of the time passes with no sheet saved.
  * Not a proof of optimality unless it reaches the lower bound.
  */
 export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
@@ -161,7 +207,7 @@ export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCut
   const sortStrategies = useReducedCandidates ? REDUCED_SORT_STRATEGIES : SORT_STRATEGY_NAMES
   const heuristics = useReducedCandidates ? REDUCED_HEURISTICS : HEURISTICS
 
-  let bestSheets: WorkingSheet[] | null = null
+  let bestSheets: WorkingSheet[] | null = null as WorkingSheet[] | null
   let bestScore: LayoutScore | null = null
   const consider = (sheets: WorkingSheet[]) => {
     const score = scoreLayout(sheets)
@@ -171,11 +217,19 @@ export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCut
     }
   }
 
+  let lastGain = clock()
+  const best = () => bestSheets as unknown as WorkingSheet[]
+  const take = (sheets: WorkingSheet[]) => {
+    const before = bestSheets ? best().length : Infinity
+    consider(sheets)
+    if (best().length < before) lastGain = clock()
+  }
+
   // 1. Every fixed order × rule (the previous engine's whole search).
   for (const sortStrategy of sortStrategies) {
     const ordered = sortPieces(pieces, sortStrategy)
     for (const heuristic of heuristics) {
-      consider(packAllPieces(ordered, sheetWidthMm, sheetHeightMm, kerfMm, heuristic))
+      take(packAllPieces(ordered, sheetWidthMm, sheetHeightMm, kerfMm, heuristic))
     }
   }
   if (!bestSheets) {
@@ -183,14 +237,14 @@ export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCut
   }
 
   // 2. Previous elimination, then the stronger one.
-  const firstBest: WorkingSheet[] = bestSheets
+  const firstBest: WorkingSheet[] = best()
   const oldImproved = tryEliminateLeastUsedSheets(firstBest, piecesByInstanceId, kerfMm)
-  if (oldImproved.length < firstBest.length) consider(oldImproved)
-  if ((bestSheets as WorkingSheet[]).length > bound) {
-    consider(eliminateSheets(bestSheets as WorkingSheet[], piecesByInstanceId, kerfMm))
-  }
+  if (oldImproved.length < firstBest.length) take(oldImproved)
+  if (best().length > bound) take(eliminateSheets(best(), piecesByInstanceId, kerfMm))
 
-  // 3. Randomised restarts.
+  // 3. Randomised restarts, until the plan reaches the lower bound, the time runs out,
+  //    or new tries have stopped helping (no sheet saved for a third of the time).
+  const patienceMs = Math.max(300, (deadline - startTime) / 3)
   const random = mulberry32(2024)
   const keys: Array<(piece: ExpandedSheetPiece) => number> = [
     (p) => p.widthMm * p.heightMm,
@@ -198,7 +252,7 @@ export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCut
     (p) => p.widthMm + p.heightMm,
   ]
   let round = 0
-  while ((bestSheets as WorkingSheet[]).length > bound && clock() < deadline) {
+  while (best().length > bound && clock() < deadline && clock() - lastGain < patienceMs) {
     round++
     const key = keys[round % keys.length]!
     const noise = 0.15 + 0.35 * random()
@@ -208,8 +262,8 @@ export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCut
       .map((entry) => entry.piece)
     const heuristic = HEURISTICS[Math.floor(random() * HEURISTICS.length)]!
     const packed = packAllPieces(ordered, sheetWidthMm, sheetHeightMm, kerfMm, heuristic)
-    if (packed.length > (bestSheets as WorkingSheet[]).length + 1) continue
-    consider(eliminateSheets(packed, piecesByInstanceId, kerfMm, 4))
+    if (packed.length > best().length + 1) continue
+    take(eliminateSheets(packed, piecesByInstanceId, kerfMm, 4))
   }
 
   const finalSheets = bestSheets as WorkingSheet[]

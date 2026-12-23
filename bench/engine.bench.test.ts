@@ -21,7 +21,8 @@ const outFile = process.env.BENCH_OUT ?? '/tmp/bench-out.json'
 const timeLimitMs = Number(process.env.TIME_LIMIT_MS ?? 5000)
 
 it('runs the benchmark cases', async () => {
-  const cases = JSON.parse(readFileSync(new URL('../src/tests/fixtures/engineCases.json', import.meta.url), 'utf8')) as Case[]
+  const casesFile = process.env.CASES ?? new URL('../src/tests/fixtures/engineCases.json', import.meta.url).pathname
+  const cases = JSON.parse(readFileSync(casesFile, 'utf8')) as Case[]
   const linear = await import(`${engineDir}/cutting/optimizer.ts`)
   const sheet = await import(`${engineDir}/sheet-cutting/optimizeSheetCut.ts`)
   const results = []

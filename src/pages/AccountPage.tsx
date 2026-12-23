@@ -161,6 +161,14 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
             onChange={(value) => updateSettings({ defaultSheetLengthMm: value })}
             min={1}
           />
+          <NumberField
+            label="Margem nas bordas da chapa"
+            unit="mm"
+            placeholder="Ex.: 10"
+            value={settings.defaultSheetEdgeMarginMm}
+            onChange={(value) => updateSettings({ defaultSheetEdgeMarginMm: value })}
+            min={0}
+          />
         </div>
         <Switch
           id="default-rotation"

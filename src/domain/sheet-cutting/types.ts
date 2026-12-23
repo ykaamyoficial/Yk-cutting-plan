@@ -24,6 +24,8 @@ export interface SheetCuttingPlan {
   sheetWidthMm: number | null
   sheetLengthMm: number | null
   kerfMm: number | null
+  /** Strip left uncut along all four edges of the sheet, in mm. Older saved plans lack it: read as 0. */
+  edgeMarginMm?: number | null
   allowRotation: boolean
   items: SheetCuttingItem[]
   result: SheetCuttingResult | null
@@ -93,6 +95,8 @@ export interface OptimizeSheetCutInput {
   sheetWidthMm: number
   sheetHeightMm: number
   kerfMm: number
+  /** Strip left uncut along all four edges of the sheet, in mm (default 0). */
+  edgeMarginMm?: number
   items: SheetCutItem[]
   /** Time budget for the search, in milliseconds. */
   timeLimitMs?: number
@@ -105,6 +109,8 @@ export interface OptimizeSheetCutOutput {
   /** proven_minimum when the plan reaches the lower bound. */
   optimizationStatus?: 'proven_minimum' | 'best_found'
   calculationTimeMs?: number
+  /** Edge margin the plan was calculated with, in mm (0 or absent: none). */
+  edgeMarginMm?: number
   sheets: OptimizedSheetLayout[]
   requestedPieceCount: number
   placedPieceCount: number

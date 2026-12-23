@@ -9,6 +9,8 @@ export interface Settings {
   defaultKerfMm: number | null
   defaultSheetWidthMm: number | null
   defaultSheetLengthMm: number | null
+  /** Default edge margin for new sheet plans, in mm (null = no margin). */
+  defaultSheetEdgeMarginMm: number | null
   defaultAllowRotation: boolean
   /** Shown at the top of every report. */
   companyName: string
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultKerfMm: null,
   defaultSheetWidthMm: null,
   defaultSheetLengthMm: null,
+  defaultSheetEdgeMarginMm: null,
   defaultAllowRotation: true,
   companyName: '',
   theme: 'auto',
@@ -39,6 +42,7 @@ export function normalizeSettings(value: unknown): Settings {
     defaultKerfMm: isNumberOrNull(stored.defaultKerfMm) ? stored.defaultKerfMm : null,
     defaultSheetWidthMm: isNumberOrNull(stored.defaultSheetWidthMm) ? stored.defaultSheetWidthMm : null,
     defaultSheetLengthMm: isNumberOrNull(stored.defaultSheetLengthMm) ? stored.defaultSheetLengthMm : null,
+    defaultSheetEdgeMarginMm: isNumberOrNull(stored.defaultSheetEdgeMarginMm) ? stored.defaultSheetEdgeMarginMm : null,
     defaultAllowRotation: typeof stored.defaultAllowRotation === 'boolean' ? stored.defaultAllowRotation : true,
     companyName: typeof stored.companyName === 'string' ? stored.companyName.slice(0, 80) : '',
     theme: stored.theme === 'light' || stored.theme === 'dark' || stored.theme === 'auto' ? stored.theme : 'auto',

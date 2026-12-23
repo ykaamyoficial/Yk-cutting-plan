@@ -185,7 +185,7 @@ export function sheetLowerBound(pieces: readonly ExpandedSheetPiece[], sheetWidt
  *    time runs out, or a third of the time passes with no sheet saved.
  * Not a proof of optimality unless it reaches the lower bound.
  */
-export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
+function optimizeCore(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
   const startTime = clock()
   const deadline = startTime + (input.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS)
   const { sheetWidthMm, sheetHeightMm, kerfMm } = input
@@ -271,12 +271,53 @@ export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCut
   output.lowerBoundSheetCount = bound
   output.optimizationStatus = finalSheets.length <= bound ? 'proven_minimum' : 'best_found'
   output.calculationTimeMs = Math.round(clock() - startTime)
+  return output
+}
+
+/**
+ * Plans the sheets. With an edge margin, the pieces are packed on the inner area
+ * (the sheet less the margin on all four sides) and then shifted by the margin; usage
+ * and leftover still count the whole sheet, since the margin strip is lost material.
+ */
+export function optimizeSheetCut(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
+  const marginMm = input.edgeMarginMm ?? 0
+  if (!Number.isFinite(marginMm) || marginMm < 0) throw new Error('sheet_cut_invalid_margin')
+  if (2 * marginMm >= input.sheetWidthMm || 2 * marginMm >= input.sheetHeightMm) {
+    throw new Error('sheet_cut_margin_too_large')
+  }
+
+  let output: OptimizeSheetCutOutput
+  if (marginMm === 0) {
+    output = optimizeCore(input)
+  } else {
+    const inner = optimizeCore({
+      ...input,
+      sheetWidthMm: input.sheetWidthMm - 2 * marginMm,
+      sheetHeightMm: input.sheetHeightMm - 2 * marginMm,
+      edgeMarginMm: 0,
+    })
+    const sheetAreaMm2 = input.sheetWidthMm * input.sheetHeightMm
+    const sheets = inner.sheets.map((sheet) => ({
+      ...sheet,
+      placements: sheet.placements.map((placement) => ({ ...placement, xMm: placement.xMm + marginMm, yMm: placement.yMm + marginMm })),
+      freeRectangles: sheet.freeRectangles.map((rect) => ({ ...rect, xMm: rect.xMm + marginMm, yMm: rect.yMm + marginMm })),
+      utilizationPercentage: (sheet.usedAreaMm2 / sheetAreaMm2) * 100,
+    }))
+    const totalSheetAreaM2 = (sheetAreaMm2 * sheets.length) / 1_000_000
+    output = {
+      ...inner,
+      sheets,
+      totalSheetAreaM2,
+      utilizationPercentage: totalSheetAreaM2 > 0 ? (inner.totalPieceAreaM2 / totalSheetAreaM2) * 100 : 0,
+    }
+  }
+
+  output.edgeMarginMm = marginMm
 
   const validation = validateSheetCutResult(input, output)
   if (!validation.isValid) {
     console.error('Resultado do corte de chapas reprovado na validação:', validation.errors)
     throw new Error('invalid_sheet_cutting_result')
   }
-
   return output
 }

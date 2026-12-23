@@ -19,6 +19,18 @@ export function validateKerf(value: number | null): string | null {
   return null
 }
 
+/** Empty means no margin. The margin goes on all four edges, so twice it must leave room on the sheet. */
+export function validateEdgeMargin(value: number | null | undefined, sheetWidthMm: number | null, sheetLengthMm: number | null): string | null {
+  if (value === null || value === undefined) return null
+  if (!Number.isInteger(value)) return 'A margem nas bordas deve ser um número inteiro.'
+  if (value < 0) return 'A margem nas bordas não pode ser negativa.'
+  const smallestSide = Math.min(sheetWidthMm ?? Infinity, sheetLengthMm ?? Infinity)
+  if (2 * value >= smallestSide) {
+    return `Com ${value} mm em cada borda não sobra espaço na chapa. Use menos da metade do lado menor.`
+  }
+  return null
+}
+
 export function validateItemWidth(value: number | null): string | null {
   if (value === null) return 'Informe a largura da peça.'
   if (!Number.isInteger(value)) return 'A largura da peça deve ser um número inteiro.'
@@ -58,10 +70,15 @@ export function validateItemFit(
   sheetWidthMm: number | null,
   sheetLengthMm: number | null,
   allowRotation: boolean,
+  edgeMarginMm = 0,
 ): string | null {
   if (widthMm === null || lengthMm === null || sheetWidthMm === null || sheetLengthMm === null) return null
-  if (!pieceFitsSheet(widthMm, lengthMm, sheetWidthMm, sheetLengthMm, allowRotation)) {
-    return `A peça de ${widthMm} × ${lengthMm} mm não cabe na chapa de ${sheetWidthMm} × ${sheetLengthMm} mm.`
+  const usableWidthMm = sheetWidthMm - 2 * edgeMarginMm
+  const usableLengthMm = sheetLengthMm - 2 * edgeMarginMm
+  if (!pieceFitsSheet(widthMm, lengthMm, usableWidthMm, usableLengthMm, allowRotation)) {
+    return edgeMarginMm > 0
+      ? `A peça de ${widthMm} × ${lengthMm} mm não cabe na chapa de ${sheetWidthMm} × ${sheetLengthMm} mm com ${edgeMarginMm} mm de margem nas bordas (sobram ${usableWidthMm} × ${usableLengthMm} mm).`
+      : `A peça de ${widthMm} × ${lengthMm} mm não cabe na chapa de ${sheetWidthMm} × ${sheetLengthMm} mm.`
   }
   return null
 }
@@ -77,6 +94,7 @@ export interface SheetPlanValidationInput {
   sheetWidthMm: number | null
   sheetLengthMm: number | null
   kerfMm: number | null
+  edgeMarginMm?: number | null
   allowRotation: boolean
   items: Array<{ id: string; widthMm: number | null; lengthMm: number | null; quantity: number | null }>
 }
@@ -85,6 +103,7 @@ export interface SheetPlanValidationResult {
   sheetWidthError: string | null
   sheetLengthError: string | null
   kerfError: string | null
+  edgeMarginError: string | null
   itemErrors: Map<string, SheetItemValidation>
   planError: string | null
   isValid: boolean
@@ -94,6 +113,8 @@ export function validateSheetPlan(plan: SheetPlanValidationInput): SheetPlanVali
   const sheetWidthError = validateSheetWidth(plan.sheetWidthMm)
   const sheetLengthError = validateSheetLength(plan.sheetLengthMm)
   const kerfError = validateKerf(plan.kerfMm)
+  const edgeMarginError = validateEdgeMargin(plan.edgeMarginMm, plan.sheetWidthMm, plan.sheetLengthMm)
+  const marginForFit = edgeMarginError ? 0 : (plan.edgeMarginMm ?? 0)
 
   const itemErrors = new Map<string, SheetItemValidation>()
   let validItemCount = 0
@@ -104,7 +125,7 @@ export function validateSheetPlan(plan: SheetPlanValidationInput): SheetPlanVali
     const quantityError = validateItemQuantity(item.quantity)
     const fitError =
       !widthError && !lengthError && !sheetWidthError && !sheetLengthError
-        ? validateItemFit(item.widthMm, item.lengthMm, plan.sheetWidthMm, plan.sheetLengthMm, plan.allowRotation)
+        ? validateItemFit(item.widthMm, item.lengthMm, plan.sheetWidthMm, plan.sheetLengthMm, plan.allowRotation, marginForFit)
         : null
 
     itemErrors.set(item.id, { widthError, lengthError, quantityError, fitError })
@@ -117,7 +138,8 @@ export function validateSheetPlan(plan: SheetPlanValidationInput): SheetPlanVali
   )
 
   const planError = hasAtLeastOneValidItem ? null : 'Adicione ao menos uma medida válida para calcular o plano.'
-  const isValid = !sheetWidthError && !sheetLengthError && !kerfError && hasAtLeastOneValidItem && allItemsValid
+  const isValid =
+    !sheetWidthError && !sheetLengthError && !kerfError && !edgeMarginError && hasAtLeastOneValidItem && allItemsValid
 
-  return { sheetWidthError, sheetLengthError, kerfError, itemErrors, planError, isValid }
+  return { sheetWidthError, sheetLengthError, kerfError, edgeMarginError, itemErrors, planError, isValid }
 }

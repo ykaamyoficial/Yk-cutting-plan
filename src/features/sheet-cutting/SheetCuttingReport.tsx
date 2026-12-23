@@ -3,6 +3,7 @@ import type { OptimizedSheetLayout, SheetCuttingOrder } from '../../domain/sheet
 import { formatMm } from '../../shared/formatters/formatMm'
 import { formatAreaM2, formatPercentage } from '../../shared/formatters/formatArea'
 import { buildColorMapByKey } from '../../shared/pieceColors'
+import { SheetLegend } from './SheetCuttingResult'
 import { SheetLayoutView } from './SheetLayoutView'
 
 interface SheetCuttingReportProps {
@@ -87,6 +88,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
                 Chapa inteira: {formatMm(sheetWidthMm)} × {formatMm(sheetHeightMm)}
               </p>
               <p>Espessura do corte: {formatMm(plan.kerfMm ?? 0)}</p>
+              <p>Margem em cada borda: {result.edgeMarginMm ? formatMm(result.edgeMarginMm) : 'sem margem'}</p>
               <p>Quantidade solicitada: {result.requestedPieceCount}</p>
               <p>Chapas necessárias: {result.requiredSheetCount}</p>
               <p>Rotação permitida: {plan.allowRotation ? 'sim' : 'não'}</p>
@@ -138,6 +140,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
               <p>Aproveitamento da área: {formatPercentage(result.utilizationPercentage)}</p>
             </div>
 
+            <SheetLegend kerfMm={plan.kerfMm} edgeMarginMm={result.edgeMarginMm} />
             <div className="report__sheet-drawings">
               {groups.map((group) => (
                 <div className="sheet-layout-card" key={group.startSheet}>
@@ -157,6 +160,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
                     placements={group.layout.placements}
                     colorMap={colorMap}
                     ariaLabel={`Desenho da chapa ${group.startSheet}`}
+                    edgeMarginMm={result.edgeMarginMm ?? 0}
                     animate={false}
                   />
                 </div>

@@ -172,6 +172,7 @@ export function CutsPage({
               onUpdateSheetWidth={(value) => sheet.setSheetWidth(plan.id, value)}
               onUpdateSheetLength={(value) => sheet.setSheetLength(plan.id, value)}
               onUpdateKerf={(value) => sheet.setKerf(plan.id, value)}
+              onUpdateEdgeMargin={(value) => sheet.setEdgeMargin(plan.id, value)}
               onUpdateAllowRotation={(value) => sheet.setAllowRotation(plan.id, value)}
               onAddItem={() => sheet.addItem(plan.id)}
               onUpdateItem={(itemId, partial) => sheet.updateItem(plan.id, itemId, partial)}

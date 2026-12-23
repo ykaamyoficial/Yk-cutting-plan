@@ -22,12 +22,12 @@ it('renders', () => {
   const cases = JSON.parse(readFileSync(process.env.CASES!, 'utf8')) as any[]
   for (const name of process.env.NAMES!.split(',')) {
     const c = cases.find((x) => x.name === name)
-    const out = optimizeSheetCut({ sheetWidthMm: c.sheet[0], sheetHeightMm: c.sheet[1], kerfMm: c.kerf, timeLimitMs: 300,
+    const out = optimizeSheetCut({ sheetWidthMm: c.sheet[0], sheetHeightMm: c.sheet[1], kerfMm: c.kerf, edgeMarginMm: Number(process.env.MARGIN ?? 0), timeLimitMs: 300,
       items: c.items.map(([w, h, q]: number[], i: number) => ({ id: `m${i}`, widthMm: w, heightMm: h, quantity: q, allowRotation: c.rotation })) })
     const colorMap = buildColorMapByKey(out.items, (item) => item.itemId)
     out.sheets.slice(0, Number(process.env.SHEETS ?? 2)).forEach((sheet, index) => {
       let svg = renderToStaticMarkup(createElement(SheetLayoutView, { sheetWidthMm: c.sheet[0], sheetHeightMm: c.sheet[1], kerfMm: c.kerf,
-        placements: sheet.placements, colorMap, ariaLabel: 'x', animate: false, utilizationPercentage: sheet.utilizationPercentage } as any))
+        placements: sheet.placements, colorMap, ariaLabel: "x", animate: false, edgeMarginMm: out.edgeMarginMm, utilizationPercentage: sheet.utilizationPercentage } as any))
       svg = resolve(svg).replace(/^<svg/, `<svg xmlns="http://www.w3.org/2000/svg" width="${process.env.PX ?? 360}" height="${Math.round((Number(process.env.PX ?? 360) * c.sheet[1]) / c.sheet[0])}"`)
       svg = svg.replace(/>/, `><style>${svgRules} text{font-family:DejaVu Sans,sans-serif}</style>`)
       writeFileSync(`/home/user/render/${name}-${index + 1}.svg`, svg)

@@ -1089,6 +1089,15 @@
   margin-bottom: 8px;
 }
 
+.sheet-layout-legend__margin {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  border: 3px solid var(--text-tertiary);
+  background: var(--surface-soft);
+}
+
 .sheet-layout-legend__hatch {
   display: inline-block;
   width: 16px;
@@ -1116,6 +1125,18 @@
   stroke: var(--text-tertiary);
   stroke-opacity: 0.6;
   stroke-width: 7;
+}
+
+.sheet-layout-view__margin {
+  fill: var(--text-tertiary);
+  fill-opacity: 0.85;
+}
+
+.sheet-layout-view__margin-line {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
 }
 
 .sheet-layout-view__piece {

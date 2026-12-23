@@ -36,6 +36,7 @@ function createEmptyPlan(): SheetCuttingPlan {
     sheetWidthMm: settings.defaultSheetWidthMm,
     sheetLengthMm: settings.defaultSheetLengthMm,
     kerfMm: settings.defaultKerfMm,
+    edgeMarginMm: settings.defaultSheetEdgeMarginMm,
     allowRotation: settings.defaultAllowRotation,
     items: [createEmptyItem()],
     result: null,
@@ -82,6 +83,10 @@ export function useSheetCuttingOrder() {
 
   function setKerf(planId: string, kerfMm: number | null) {
     updatePlan(planId, (plan) => invalidateIfCalculated({ ...plan, kerfMm }))
+  }
+
+  function setEdgeMargin(planId: string, edgeMarginMm: number | null) {
+    updatePlan(planId, (plan) => invalidateIfCalculated({ ...plan, edgeMarginMm }))
   }
 
   function setAllowRotation(planId: string, allowRotation: boolean) {
@@ -159,6 +164,7 @@ export function useSheetCuttingOrder() {
         sheetWidthMm: plan.sheetWidthMm as number,
         sheetHeightMm: plan.sheetLengthMm as number,
         kerfMm: plan.kerfMm as number,
+        edgeMarginMm: plan.edgeMarginMm ?? 0,
         items: normalizeItems(
           validItems.map((item) => ({
             widthMm: item.widthMm as number,
@@ -170,9 +176,10 @@ export function useSheetCuttingOrder() {
       })
 
       // The search runs in the background: if the plan was edited meanwhile, the result is out of date.
-      const snapshot = JSON.stringify([plan.sheetWidthMm, plan.sheetLengthMm, plan.kerfMm, plan.allowRotation, plan.items])
+      const snapshot = JSON.stringify([plan.sheetWidthMm, plan.sheetLengthMm, plan.kerfMm, plan.edgeMarginMm ?? 0, plan.allowRotation, plan.items])
       updatePlan(planId, (current) =>
-        JSON.stringify([current.sheetWidthMm, current.sheetLengthMm, current.kerfMm, current.allowRotation, current.items]) === snapshot
+        JSON.stringify([current.sheetWidthMm, current.sheetLengthMm, current.kerfMm, current.edgeMarginMm ?? 0, current.allowRotation, current.items]) ===
+        snapshot
           ? { ...current, result: output, calculationStatus: 'calculated' }
           : { ...current, result: output, calculationStatus: 'changed' },
       )
@@ -188,6 +195,7 @@ export function useSheetCuttingOrder() {
     setSheetWidth,
     setSheetLength,
     setKerf,
+    setEdgeMargin,
     setAllowRotation,
     addItem,
     updateItem,

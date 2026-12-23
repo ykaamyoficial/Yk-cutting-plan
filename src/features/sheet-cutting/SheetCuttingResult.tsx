@@ -45,6 +45,23 @@ function groupIdenticalLayouts(layouts: readonly OptimizedSheetLayout[]): Layout
   return groups
 }
 
+/** How to read the sheet drawings: measure order, rotated pieces, leftover and cut lines. */
+export function SheetLegend({ kerfMm, edgeMarginMm }: { kerfMm?: number | null; edgeMarginMm?: number }) {
+  return (
+    <p className="sheet-layout-legend">
+      Medidas em largura × altura, como estão na chapa; ↻ é peça girada.
+      <span className="sheet-layout-legend__hatch" aria-hidden="true" /> Riscado é sobra.
+      {kerfMm ? ` As linhas entre as peças são os cortes de ${formatMm(kerfMm)}.` : ' As linhas entre as peças são os cortes.'}
+      {edgeMarginMm ? (
+        <>
+          <span className="sheet-layout-legend__margin" aria-hidden="true" /> Faixa escura é a margem de {formatMm(edgeMarginMm)} em
+          cada borda.
+        </>
+      ) : null}
+    </p>
+  )
+}
+
 /** Sheet name, how much of it the pieces use and how much is left, above the drawing. */
 export function SheetCardHeader({
   group,
@@ -153,10 +170,7 @@ export function SheetCuttingResult({ materialName, result, sheetWidthMm, sheetHe
       </div>
 
       <div className="plan-result__bars">
-        <p className="sheet-layout-legend">
-          <span className="sheet-layout-legend__hatch" aria-hidden="true" /> Riscado é sobra.
-          {kerfMm ? ` As linhas entre as peças são os cortes de ${formatMm(kerfMm)}.` : ' As linhas entre as peças são os cortes.'}
-        </p>
+        <SheetLegend kerfMm={kerfMm} edgeMarginMm={result.edgeMarginMm} />
         {visibleGroups.map((group, index) => (
           <div className="sheet-layout-card" key={group.startSheet}>
             <SheetCardHeader group={group} sheetWidthMm={sheetWidthMm} sheetHeightMm={sheetHeightMm} />
@@ -169,6 +183,7 @@ export function SheetCuttingResult({ materialName, result, sheetWidthMm, sheetHe
               placements={group.layout.placements}
               colorMap={colorMap}
               ariaLabel={`Desenho da chapa ${group.startSheet}`}
+              edgeMarginMm={result.edgeMarginMm ?? 0}
               delaySeconds={index * delayStep}
             />
           </div>

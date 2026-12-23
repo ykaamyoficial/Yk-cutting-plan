@@ -26,6 +26,7 @@ interface SheetCuttingPlanCardProps {
   onUpdateSheetWidth: (value: number | null) => void
   onUpdateSheetLength: (value: number | null) => void
   onUpdateKerf: (value: number | null) => void
+  onUpdateEdgeMargin: (value: number | null) => void
   onUpdateAllowRotation: (value: boolean) => void
   onAddItem: () => string
   onUpdateItem: (itemId: string, partial: Partial<Omit<SheetCuttingItem, 'id'>>) => void
@@ -68,6 +69,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
     onUpdateSheetWidth,
     onUpdateSheetLength,
     onUpdateKerf,
+    onUpdateEdgeMargin,
     onUpdateAllowRotation,
     onAddItem,
     onUpdateItem,
@@ -202,6 +204,15 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                 {plan.kerfMm === null && (
                   <QuickValues options={KERF_SUGGESTIONS} onPick={(value) => onUpdateKerf(value)} />
                 )}
+                <NumberField
+                  label="Margem em cada borda"
+                  unit="mm"
+                  min={0}
+                  placeholder="0 (sem margem)"
+                  value={plan.edgeMarginMm ?? null}
+                  onChange={onUpdateEdgeMargin}
+                  error={validation.edgeMarginError}
+                />
                 <Switch
                   id={`allow-rotation-${plan.id}`}
                   checked={plan.allowRotation}

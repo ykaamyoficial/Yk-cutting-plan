@@ -88,6 +88,12 @@ export function validateSheetCutResult(
       if (!Number.isFinite(placement.widthMm) || placement.widthMm <= 0 || !Number.isFinite(placement.heightMm) || placement.heightMm <= 0) {
         errors.push(`A peça ${placement.instanceId} tem dimensões inválidas.`)
       }
+      const marginMm = input.edgeMarginMm ?? 0
+      if (marginMm > 0 && (placement.xMm < marginMm - 1e-6 || placement.yMm < marginMm - 1e-6 ||
+          placement.xMm + placement.widthMm > input.sheetWidthMm - marginMm + 1e-6 ||
+          placement.yMm + placement.heightMm > input.sheetHeightMm - marginMm + 1e-6)) {
+        errors.push(`A peça ${placement.instanceId} da chapa ${sheet.sheetNumber} invade a margem das bordas.`)
+      }
       if (placement.xMm + placement.widthMm > input.sheetWidthMm + 1e-6) {
         errors.push(`A peça ${placement.instanceId} da chapa ${sheet.sheetNumber} ultrapassa a largura da chapa.`)
       }

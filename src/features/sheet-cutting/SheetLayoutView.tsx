@@ -8,6 +8,8 @@ interface SheetLayoutViewProps {
   placements: SheetPiecePlacement[]
   colorMap: Map<string, string>
   ariaLabel: string
+  /** Strip kept free along every edge, in mm: drawn as a solid band with a dashed line where it ends. */
+  edgeMarginMm?: number
   delaySeconds?: number
   animate?: boolean
 }
@@ -30,6 +32,7 @@ export function SheetLayoutView({
   placements,
   colorMap,
   ariaLabel,
+  edgeMarginMm = 0,
   delaySeconds = 0,
   animate = true,
 }: SheetLayoutViewProps) {
@@ -66,8 +69,27 @@ export function SheetLayoutView({
         data-testid="sheet-leftover"
       />
 
+      {edgeMarginMm > 0 && (
+        <g data-testid="sheet-edge-margin">
+          <path
+            d={`M0 0H${sheetWidthMm}V${sheetHeightMm}H0Z M${edgeMarginMm} ${edgeMarginMm}V${sheetHeightMm - edgeMarginMm}H${sheetWidthMm - edgeMarginMm}V${edgeMarginMm}Z`}
+            fillRule="evenodd"
+            className="sheet-layout-view__margin"
+          />
+          <rect
+            x={edgeMarginMm}
+            y={edgeMarginMm}
+            width={sheetWidthMm - 2 * edgeMarginMm}
+            height={sheetHeightMm - 2 * edgeMarginMm}
+            className="sheet-layout-view__margin-line"
+            vectorEffect="non-scaling-stroke"
+          />
+        </g>
+      )}
+
       {placements.map((placement) => {
-        const label = `${placement.originalWidthMm} × ${placement.originalHeightMm}`
+        // Always width × height as drawn on the sheet, so a rotated piece reads the way it is cut.
+        const label = `${placement.widthMm} × ${placement.heightMm}${placement.rotated ? ' ↻' : ''}`
         const byWidth = (placement.widthMm * 0.86) / (label.length * GLYPH_WIDTH)
         const byHeight = placement.heightMm * 0.42
         const fontSizeMm = Math.min(byWidth, byHeight, Math.max(sheetWidthMm, sheetHeightMm) / 22)
@@ -86,7 +108,8 @@ export function SheetLayoutView({
               opacity={animate ? undefined : 1}
             >
               <title>
-                {placement.originalWidthMm} × {placement.originalHeightMm} mm{placement.rotated ? ' (girada)' : ''}
+                {placement.widthMm} × {placement.heightMm} mm na chapa
+                {placement.rotated ? ` (peça de ${placement.originalWidthMm} × ${placement.originalHeightMm} mm, girada)` : ''}
               </title>
             </rect>
             {canShowLabels && labelFits && (

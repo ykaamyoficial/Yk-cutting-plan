@@ -623,3 +623,21 @@
   background: var(--accent-soft);
   font-size: 13px;
 }
+
+.panel__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.panel__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
+  font-size: 14px;
+}

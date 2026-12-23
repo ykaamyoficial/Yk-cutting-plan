@@ -1,17 +1,8 @@
-import { BookmarkPlus, Crown } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
-import { usePremium } from './premiumState'
-import { supabase } from './supabaseClient'
+import { BookmarkPlus } from 'lucide-react'
+import { useState } from 'react'
+import { useMaterials, type SavedMaterial } from '../materials/materials'
 
-export interface SavedMaterial {
-  id: string
-  kind: 'linear' | 'sheet'
-  name: string
-  stock_length_mm: number | null
-  sheet_width_mm: number | null
-  sheet_length_mm: number | null
-  kerf_mm: number | null
-}
+export type { SavedMaterial } from '../materials/materials'
 
 interface MaterialPickerProps {
   kind: 'linear' | 'sheet'
@@ -20,41 +11,20 @@ interface MaterialPickerProps {
   onApply: (material: SavedMaterial) => void
 }
 
-/** Premium: pick one of the user's saved materials, or save the current one for next time. */
+/** Pick one of the saved materials, or save the current one for next time (on the device, or in the cloud for Premium). */
 export function MaterialPicker({ kind, current, onApply }: MaterialPickerProps) {
-  const premium = usePremium()
-  const [materials, setMaterials] = useState<SavedMaterial[]>([])
+  const library = useMaterials()
   const [message, setMessage] = useState<string | null>(null)
-
-  const load = useCallback(async () => {
-    if (!supabase || !premium.isPremium) return
-    const { data } = await supabase.from('materials').select('*').eq('kind', kind).order('name')
-    setMaterials((data ?? []) as SavedMaterial[])
-  }, [kind, premium.isPremium])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  if (!premium.configured) return null
-
-  if (!premium.isPremium) {
-    return (
-      <button type="button" className="premium-inline" onClick={premium.openPremium}>
-        <Crown size={13} aria-hidden="true" /> Biblioteca de materiais (Premium)
-      </button>
-    )
-  }
+  const materials = library.materials.filter((item) => item.kind === kind)
 
   async function handleSave() {
-    if (!supabase) return
-    if (!current.name.trim()) {
+    const name = current.name.trim()
+    if (!name) {
       setMessage('Dê um nome ao material antes de salvar.')
       return
     }
-    const { error } = await supabase.from('materials').insert({ kind, ...current, name: current.name.trim() })
-    setMessage(error ? 'Não consegui salvar o material.' : 'Material salvo.')
-    if (!error) void load()
+    const result = await library.addMaterial({ kind, ...current, name })
+    setMessage(result.error ?? (library.where === 'cloud' ? 'Material salvo na nuvem.' : 'Material salvo em Materiais.'))
   }
 
   return (

@@ -7,12 +7,17 @@ import { IS_PREVIEW, PREMIUM_PRICE_LABEL } from './config'
 import { usePremium } from './premiumState'
 
 
-const FREE_FEATURES = ['Corte de barras e de chapas', 'Desenho de cada corte', 'Relatório para imprimir ou salvar em PDF', 'Trabalho salvo neste navegador']
+const FREE_FEATURES = [
+  'Corte de barras e de chapas',
+  'Desenho de cada corte',
+  'Relatório para imprimir ou salvar em PDF',
+  'Ordens e materiais salvos neste aparelho',
+]
 
 const PREMIUM_FEATURES = [
   'Tudo da versão grátis',
   'Ordens salvas na nuvem, para abrir em qualquer aparelho',
-  'Biblioteca com os seus materiais de sempre',
+  'Materiais na nuvem, em qualquer aparelho',
   'Colar as medidas direto do Excel',
 ]
 

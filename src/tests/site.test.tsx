@@ -5,6 +5,7 @@ import { routeFromHash } from '../app/navigation'
 import { upsertLocalOrder, type LocalSavedOrder } from '../orders/localOrders'
 import { createBackup, parseBackup } from '../settings/backup'
 import { normalizeSettings } from '../settings/settings'
+import { upsertMaterial } from '../materials/materials'
 
 function goTo(label: string) {
   const nav = screen.getAllByRole('navigation', { name: 'Seções do site' })[0]!
@@ -32,7 +33,7 @@ describe('site navigation', () => {
     goTo('Ordens')
     expect(screen.getByRole('heading', { name: 'Ordens', level: 1 })).not.toBeNull()
     goTo('Materiais')
-    expect(screen.getByRole('heading', { name: 'Biblioteca de materiais' })).not.toBeNull()
+    expect(screen.getByRole('heading', { name: 'Seus materiais' })).not.toBeNull()
     goTo('Conta')
     expect(screen.getByRole('heading', { name: 'Medidas padrão' })).not.toBeNull()
   })
@@ -69,6 +70,29 @@ describe('site navigation', () => {
   })
 })
 
+describe('free materials library', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.location.hash = ''
+  })
+
+  it('saves a material on the device and offers it in a bar plan', () => {
+    render(<App />)
+    goTo('Materiais')
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Metalon 20x20' } })
+    fireEvent.change(screen.getByLabelText('Comprimento da barra'), { target: { value: '6000' } })
+    fireEvent.click(screen.getByRole('button', { name: /Salvar material/ }))
+    expect(screen.getByText('Barra de 6000 mm')).not.toBeNull()
+
+    goTo('Cortes')
+    const picker = screen.getByLabelText('Usar um material salvo') as HTMLSelectElement
+    const option = within(picker).getByRole('option', { name: 'Metalon 20x20' }) as HTMLOptionElement
+    fireEvent.change(picker, { target: { value: option.value } })
+    const lengthInput = screen.getAllByLabelText(/Comprimento da barra/)[0] as HTMLInputElement
+    expect(lengthInput.value).toBe('6000')
+  })
+})
+
 describe('saved orders and settings', () => {
   const emptyOrder = { id: 'o', name: '', plans: [] }
 
@@ -78,6 +102,14 @@ describe('saved orders and settings', () => {
     list = upsertLocalOrder(list, { name: 'B', linear: emptyOrder, sheet: emptyOrder }, '2', new Date('2026-01-02'))
     list = upsertLocalOrder(list, { name: 'A', linear: emptyOrder, sheet: emptyOrder }, '3', new Date('2026-01-03'))
     expect(list.map((item) => `${item.name}:${item.id}`)).toEqual(['A:1', 'B:2'])
+  })
+
+  it('replaces a material with the same kind and name', () => {
+    const base = { stock_length_mm: 6000, sheet_width_mm: null, sheet_length_mm: null, kerf_mm: 3 }
+    let list = upsertMaterial([], { ...base, id: '1', kind: 'linear', name: 'Tubo' })
+    list = upsertMaterial(list, { ...base, id: '2', kind: 'linear', name: 'tubo', stock_length_mm: 3000 })
+    list = upsertMaterial(list, { ...base, id: '3', kind: 'sheet', name: 'Tubo' })
+    expect(list.map((item) => `${item.kind}:${item.id}`)).toEqual(['linear:2', 'sheet:3'])
   })
 
   it('ignores bad stored settings', () => {

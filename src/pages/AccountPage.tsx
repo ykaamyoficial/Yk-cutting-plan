@@ -114,8 +114,8 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
           <p className="panel__lead">{accountReady ? STATUS_LABEL[premium.status] : 'Plano grátis'}</p>
           <p className="panel__hint">
             {premium.isPremium
-              ? 'Ordens na nuvem, biblioteca de materiais e colar do Excel estão liberados.'
-              : `O Premium custa ${PREMIUM_PRICE_LABEL} e libera ordens na nuvem, biblioteca de materiais e colar do Excel.`}
+              ? 'Ordens e materiais na nuvem e colar do Excel estão liberados.'
+              : `O Premium custa ${PREMIUM_PRICE_LABEL} e leva suas ordens e materiais para a nuvem, além de colar as medidas do Excel.`}
           </p>
           <div className="panel__actions">
             <Button variant={premium.isPremium ? 'secondary' : 'primary'} icon={<Crown size={16} />} onClick={premium.openPremium}>
@@ -203,7 +203,7 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
       <section className="card panel">
         <h2 className="panel__title">Seus dados neste aparelho</h2>
         <p className="panel__hint">
-          A ordem aberta, as {savedOrderCount} {savedOrderCount === 1 ? 'ordem salva' : 'ordens salvas'} e as configurações ficam
+          A ordem aberta, as {savedOrderCount} {savedOrderCount === 1 ? 'ordem salva' : 'ordens salvas'}, os materiais e as configurações ficam
           neste navegador. Baixe uma cópia para passar para outro aparelho.
           {IS_PREVIEW && ' Nesta prévia o navegador não deixa baixar arquivos, então "Baixar cópia" só funciona no site publicado.'}
         </p>
@@ -262,7 +262,7 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
       <ConfirmDialog
         open={confirmClear}
         title="Apagar os dados deste aparelho?"
-        description="A ordem aberta, as ordens salvas aqui e as configurações serão apagadas deste navegador. O que estiver na nuvem não muda."
+        description="A ordem aberta, as ordens e os materiais salvos aqui e as configurações serão apagados deste navegador. O que estiver na nuvem não muda."
         confirmLabel="Apagar tudo"
         destructive
         onConfirm={() => {

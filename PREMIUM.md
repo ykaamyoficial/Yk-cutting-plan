@@ -2,7 +2,7 @@
 
 O código do Premium já está pronto. Enquanto as configurações abaixo não forem feitas, o site funciona igual, só que o Premium aparece como "está chegando". Nenhuma cobrança acontece até você ligar o Mercado Pago com as credenciais de produção.
 
-**Como funciona:** a pessoa entra com um link que chega no e-mail (sem senha, pelo Supabase). Ao assinar, ela vai para a página do Mercado Pago e paga lá. O Mercado Pago avisa o site, o site confere a assinatura direto no Mercado Pago e libera o Premium. As ordens na nuvem e os materiais salvos só abrem para quem tem assinatura ativa, e quem garante isso é o próprio banco de dados.
+**Como funciona:** a pessoa entra com um link que chega no e-mail (sem senha, pelo Supabase). Ao assinar, ela vai para a página do Mercado Pago e paga lá. O Mercado Pago avisa o site, o site confere a assinatura direto no Mercado Pago e libera o Premium. As ordens e os materiais salvos na nuvem só abrem para quem tem assinatura ativa, e quem garante isso é o próprio banco de dados.
 
 ## 1. Supabase (login e banco de dados)
 
@@ -45,8 +45,8 @@ Depois de salvar, abra **Deployments** e clique em **Retry deployment** no últi
 
 ## O que fica em cada plano
 
-- **Grátis:** corte de barras e chapas, desenho de cada corte, relatório em PDF e trabalho salvo no navegador.
-- **Premium:** ordens salvas na nuvem, biblioteca de materiais e colar medidas do Excel.
+- **Grátis:** corte de barras e chapas, desenho de cada corte, relatório em PDF, e ordens e materiais salvos no navegador.
+- **Premium:** ordens e materiais salvos na nuvem, para abrir em qualquer aparelho, e colar medidas do Excel.
 
 ## Arquivos
 

@@ -14,6 +14,7 @@ interface Case {
   kerf: number
   items: number[][]
   rotation?: boolean
+  edgeMargin?: number
 }
 
 const engineDir = process.env.ENGINE_DIR ?? new URL('../src/domain', import.meta.url).pathname
@@ -31,6 +32,8 @@ it('runs the benchmark cases', async () => {
     let count: number
     let status = ''
     let bound: number | undefined
+    let usage: number | undefined
+    let worst: number | undefined
     if (testCase.kind === 'linear') {
       const output = linear.optimizeLinearCut({
         stockLengthMm: testCase.stock,
@@ -43,9 +46,11 @@ it('runs the benchmark cases', async () => {
       bound = output.lowerBoundStockCount
     } else {
       const output = sheet.optimizeSheetCut({
-        sheetWidthMm: testCase.sheet![0],
-        sheetHeightMm: testCase.sheet![1],
+        // An engine without edge margins gets the inner sheet instead (SHRINK_MARGIN=1).
+        sheetWidthMm: testCase.sheet![0] - (process.env.SHRINK_MARGIN ? 2 * (testCase.edgeMargin ?? 0) : 0),
+        sheetHeightMm: testCase.sheet![1] - (process.env.SHRINK_MARGIN ? 2 * (testCase.edgeMargin ?? 0) : 0),
         kerfMm: testCase.kerf,
+        edgeMarginMm: process.env.SHRINK_MARGIN ? 0 : (testCase.edgeMargin ?? 0),
         items: testCase.items.map(([widthMm, heightMm, quantity], index) => ({
           id: `m${index}`,
           widthMm,
@@ -56,10 +61,12 @@ it('runs the benchmark cases', async () => {
         timeLimitMs,
       })
       count = output.requiredSheetCount
+      usage = output.utilizationPercentage
+      worst = Math.min(...output.sheets.map((s: any) => s.utilizationPercentage))
       status = output.optimizationStatus ?? ''
       bound = output.lowerBoundSheetCount
     }
-    results.push({ name: testCase.name, count, bound, ms: Math.round(performance.now() - start), status })
+    results.push({ name: testCase.name, count, bound, usage, worst, ms: Math.round(performance.now() - start), status })
   }
   writeFileSync(outFile, JSON.stringify(results, null, 1))
 })

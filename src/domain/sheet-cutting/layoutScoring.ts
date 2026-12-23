@@ -1,4 +1,5 @@
 import type { WorkingSheet } from './maxRects'
+import { isGuillotine } from './stripPacking'
 import type { FreeRectangle } from './types'
 
 export interface LayoutScore {
@@ -7,6 +8,10 @@ export interface LayoutScore {
   freeRectangleCount: number
   largestFreeRectangleAreaMm2: number
   fragmentationScore: number
+  /** Used area of the emptiest sheet: smaller means a bigger leftover in one piece of sheet. */
+  emptiestSheetUsedMm2: number
+  /** Sheets that cannot be cut with straight edge-to-edge cuts only. */
+  nonGuillotineSheets: number
 }
 
 function placedAreaMm2(sheet: WorkingSheet): number {
@@ -17,7 +22,7 @@ function freeRectAreaMm2(rect: FreeRectangle): number {
   return rect.widthMm * rect.heightMm
 }
 
-export function scoreLayout(sheets: readonly WorkingSheet[]): LayoutScore {
+export function scoreLayout(sheets: readonly WorkingSheet[], kerfMm = 0): LayoutScore {
   const usedAreaPerSheetMm2 = sheets.map(placedAreaMm2)
   const allFreeRects = sheets.flatMap((sheet) => sheet.freeRects)
   const freeRectangleCount = allFreeRects.length
@@ -25,7 +30,17 @@ export function scoreLayout(sheets: readonly WorkingSheet[]): LayoutScore {
   const totalFreeAreaMm2 = allFreeRects.reduce((sum, rect) => sum + freeRectAreaMm2(rect), 0)
   const fragmentationScore = totalFreeAreaMm2 > 0 ? (totalFreeAreaMm2 - largestFreeRectangleAreaMm2) / totalFreeAreaMm2 : 0
 
-  return { sheetCount: sheets.length, usedAreaPerSheetMm2, freeRectangleCount, largestFreeRectangleAreaMm2, fragmentationScore }
+  const emptiestSheetUsedMm2 = usedAreaPerSheetMm2.length > 0 ? Math.min(...usedAreaPerSheetMm2) : 0
+  const nonGuillotineSheets = sheets.filter((sheet) => !isGuillotine(sheet.placements, kerfMm)).length
+  return {
+    sheetCount: sheets.length,
+    usedAreaPerSheetMm2,
+    freeRectangleCount,
+    largestFreeRectangleAreaMm2,
+    fragmentationScore,
+    emptiestSheetUsedMm2,
+    nonGuillotineSheets,
+  }
 }
 
 /**
@@ -37,6 +52,10 @@ export function scoreLayout(sheets: readonly WorkingSheet[]): LayoutScore {
  */
 export function compareLayoutScores(a: LayoutScore, b: LayoutScore): number {
   if (a.sheetCount !== b.sheetCount) return a.sheetCount - b.sheetCount
+  // Same number of sheets: the emptiest last sheet (biggest leftover to reuse), then the
+  // plan with more sheets cut in straight edge-to-edge cuts.
+  if (a.emptiestSheetUsedMm2 !== b.emptiestSheetUsedMm2) return a.emptiestSheetUsedMm2 - b.emptiestSheetUsedMm2
+  if (a.nonGuillotineSheets !== b.nonGuillotineSheets) return a.nonGuillotineSheets - b.nonGuillotineSheets
 
   const length = Math.max(a.usedAreaPerSheetMm2.length, b.usedAreaPerSheetMm2.length)
   for (let i = 0; i < length; i++) {

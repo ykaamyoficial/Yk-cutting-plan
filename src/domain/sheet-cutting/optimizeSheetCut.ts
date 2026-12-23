@@ -4,6 +4,7 @@ import { compareLayoutScores, scoreLayout, type LayoutScore } from './layoutScor
 import { HEURISTICS, packAllPieces, type Heuristic, type WorkingSheet } from './maxRects'
 import { SORT_STRATEGY_NAMES, sortPieces, type SheetSortStrategyName } from './pieceSortStrategies'
 import { validateSheetCutResult } from './resultValidator'
+import { measureOrder, stripPlan } from './stripPacking'
 import type {
   ExpandedSheetPiece,
   OptimizeSheetCutInput,
@@ -210,7 +211,7 @@ function optimizeCore(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
   let bestSheets: WorkingSheet[] | null = null as WorkingSheet[] | null
   let bestScore: LayoutScore | null = null
   const consider = (sheets: WorkingSheet[]) => {
-    const score = scoreLayout(sheets)
+    const score = scoreLayout(sheets, kerfMm)
     if (!bestScore || compareLayoutScores(score, bestScore) < 0) {
       bestScore = score
       bestSheets = sheets
@@ -242,6 +243,28 @@ function optimizeCore(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
   if (oldImproved.length < firstBest.length) take(oldImproved)
   if (best().length > bound) take(eliminateSheets(best(), piecesByInstanceId, kerfMm))
 
+  // 2b. Plans in straight rows and columns, then value-corrected rounds over the whole order.
+  const geometry = { sheetWidthMm, sheetHeightMm, kerfMm }
+  const typeIds = measureOrder(pieces)
+  const prices = typeIds.map(() => 1)
+  const stripRound = (transpose: boolean) => {
+    const { sheets } = stripPlan(pieces, geometry, prices, transpose, deadline, clock)
+    take(sheets)
+    if (sheets.length > bound) take(eliminateSheets(sheets, piecesByInstanceId, kerfMm, 4))
+    // Value correction: measures on wasteful sheets become more valuable next time.
+    const sheetArea = (sheetWidthMm + kerfMm) * (sheetHeightMm + kerfMm)
+    for (const sheet of sheets) {
+      const used = sheet.placements.reduce((sum, p) => sum + (p.widthMm + kerfMm) * (p.heightMm + kerfMm), 0)
+      const fill = Math.max(0.3, used / sheetArea)
+      for (const placement of sheet.placements) {
+        const t = typeIds.indexOf(placement.itemId)
+        prices[t] = 0.75 * prices[t]! + 0.25 / fill
+      }
+    }
+  }
+  stripRound(false)
+  stripRound(true)
+
   // 3. Randomised restarts, until the plan reaches the lower bound, the time runs out,
   //    or new tries have stopped helping (no sheet saved for a third of the time).
   const patienceMs = Math.max(300, (deadline - startTime) / 3)
@@ -254,6 +277,10 @@ function optimizeCore(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
   let round = 0
   while (best().length > bound && clock() < deadline && clock() - lastGain < patienceMs) {
     round++
+    if (round % 3 === 0) {
+      stripRound(round % 2 === 0)
+      continue
+    }
     const key = keys[round % keys.length]!
     const noise = 0.15 + 0.35 * random()
     const ordered = pieces
@@ -266,7 +293,11 @@ function optimizeCore(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
     take(eliminateSheets(packed, piecesByInstanceId, kerfMm, 4))
   }
 
-  const finalSheets = bestSheets as WorkingSheet[]
+  // Fullest sheets first, so the leftover ends up on the last sheet.
+  const finalSheets = [...(bestSheets as unknown as WorkingSheet[])].sort(
+    (a, b) =>
+      b.placements.reduce((sum, p) => sum + p.widthMm * p.heightMm, 0) - a.placements.reduce((sum, p) => sum + p.widthMm * p.heightMm, 0),
+  )
   const output = buildOutput(finalSheets, input, pieces.length)
   output.lowerBoundSheetCount = bound
   output.optimizationStatus = finalSheets.length <= bound ? 'proven_minimum' : 'best_found'

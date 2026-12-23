@@ -1,0 +1,6 @@
+[
+ {"kind":"sheet","name":"henrique-a","sheet":[1850,2750],"kerf":3,"edgeMargin":10,"items":[[650,350,100],[500,100,50]],"rotation":true},
+ {"kind":"sheet","name":"henrique-b","sheet":[1850,2750],"kerf":3,"edgeMargin":10,"items":[[650,350,90],[500,100,40],[400,150,24]],"rotation":true},
+ {"kind":"sheet","name":"henrique-c","sheet":[1850,2750],"kerf":4,"edgeMargin":0,"items":[[650,350,120],[500,100,60],[400,600,12]],"rotation":true},
+ {"kind":"sheet","name":"henrique-d","sheet":[1850,2750],"kerf":3,"edgeMargin":5,"items":[[650,350,40],[500,100,20]],"rotation":true}
+]

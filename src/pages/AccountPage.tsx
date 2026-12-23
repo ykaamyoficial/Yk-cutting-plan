@@ -1,13 +1,14 @@
 import { saveFile } from '../shared/saveFile'
-import { Crown, Download, LogOut, Mail, Trash2, Upload, UserRound } from 'lucide-react'
+import { Download, LogOut, Mail, Trash2, Upload, UserRound } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { NumberField } from '../components/ui/NumberField'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Switch } from '../components/ui/Switch'
-import { IS_PREVIEW, PREMIUM_PRICE_LABEL } from '../premium/config'
+import { IS_PREVIEW } from '../premium/config'
 import { usePremium } from '../premium/premiumState'
+import { SubscriptionPanel } from '../premium/SubscriptionPanel'
 import { clearLocalData, createBackup, parseBackup, restoreBackup } from '../settings/backup'
 import { useSettings, type ThemePreference } from '../settings/settings'
 import { PageHeader } from './PageHeader'
@@ -18,13 +19,6 @@ const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
   { value: 'dark', label: 'Escuro' },
 ]
 
-const STATUS_LABEL = {
-  none: 'Plano grátis',
-  pending: 'Pagamento em confirmação',
-  authorized: 'Premium ativo',
-  paused: 'Assinatura pausada',
-  cancelled: 'Assinatura cancelada',
-} as const
 
 export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
   const premium = usePremium()
@@ -60,7 +54,6 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
     }
   }
 
-  const accountReady = premium.configured && !premium.loading
 
   return (
     <div className="page">
@@ -100,24 +93,7 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
           )}
         </section>
 
-        <section className="card panel">
-          <h2 className="panel__title">
-            <Crown size={18} aria-hidden="true" /> Seu plano
-          </h2>
-          <p className="panel__lead">{accountReady ? STATUS_LABEL[premium.status] : 'Plano grátis'}</p>
-          <p className="panel__hint">
-            {premium.isPremium
-              ? 'Ordens e materiais na nuvem e colar do Excel estão liberados.'
-              : premium.configured
-                ? `O Premium custa ${PREMIUM_PRICE_LABEL} e leva suas ordens e materiais para a nuvem, além de colar as medidas do Excel.`
-                : 'O Premium está chegando: ordens e materiais na nuvem, lista de sobras, colar do Excel e orçamento com a sua empresa.'}
-          </p>
-          <div className="panel__actions">
-            <Button variant={premium.isPremium ? 'secondary' : 'primary'} icon={<Crown size={16} />} onClick={premium.openPremium}>
-              {premium.isPremium ? 'Ver minha assinatura' : 'Conhecer o Premium'}
-            </Button>
-          </div>
-        </section>
+        <SubscriptionPanel />
       </div>
 
       <section className="card panel">
@@ -284,6 +260,11 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
           </details>
         </div>
       </section>
+
+      <nav className="legal-links" aria-label="Documentos">
+        <a href="#termos">Termos de uso</a>
+        <a href="#privacidade">Política de privacidade</a>
+      </nav>
 
       <ConfirmDialog
         open={confirmClear}

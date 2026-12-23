@@ -6,6 +6,7 @@ import { isLocalSavedOrderList, upsertLocalOrder, type LocalSavedOrder } from '.
 import { LeftoversProvider } from '../leftovers/LeftoversProvider'
 import { MaterialsProvider } from '../materials/MaterialsProvider'
 import { AccountPage } from '../pages/AccountPage'
+import { LegalPage } from '../pages/LegalPage'
 import { CutsPage, type PlanType } from '../pages/CutsPage'
 import { HomePage } from '../pages/HomePage'
 import { MaterialsPage } from '../pages/MaterialsPage'
@@ -155,6 +156,7 @@ function AppContent() {
       )}
       {route === 'materiais' && <MaterialsPage />}
       {route === 'conta' && <AccountPage savedOrderCount={savedOrders.length} />}
+      {(route === 'termos' || route === 'privacidade') && <LegalPage kind={route} />}
     </AppShell>
   )
 }

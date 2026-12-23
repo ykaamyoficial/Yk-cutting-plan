@@ -1,10 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-  buildPreapprovalRequest,
-  isValidWebhookSignature,
-  preapprovalToSubscriptionRow,
-} from '../../functions/_lib/mercadopago'
+import { buildPreapprovalRequest, isValidWebhookSignature } from '../../functions/_lib/mercadopago'
+import { applyPreapprovalStatus, isActive } from '../../functions/_lib/plans'
 
 async function sign(secret: string, dataId: string, requestId: string, ts: string) {
   const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`
@@ -37,37 +34,26 @@ describe('isValidWebhookSignature', () => {
   })
 })
 
-describe('preapprovalToSubscriptionRow', () => {
+describe('applyPreapprovalStatus', () => {
   const now = new Date('2026-12-22T12:00:00Z')
+  const ref = { userId: 'user-1', plan: 'monthly' as const }
 
-  it('maps an authorized subscription to the user in external_reference', () => {
-    expect(
-      preapprovalToSubscriptionRow(
-        { id: 'pre_1', status: 'authorized', external_reference: 'user-1', next_payment_date: '2027-01-22T12:00:00Z' },
-        now,
-      ),
-    ).toEqual({
-      user_id: 'user-1',
-      status: 'authorized',
-      mp_preapproval_id: 'pre_1',
-      next_payment_date: '2027-01-22T12:00:00Z',
-      updated_at: now.toISOString(),
-    })
+  it('keeps the subscription state but never gives Premium by itself', () => {
+    const row = applyPreapprovalStatus(null, { id: 'pre_1', status: 'authorized', next_payment_date: '2027-01-22T12:00:00Z' }, ref, now)
+    expect(row).toMatchObject({ user_id: 'user-1', status: 'authorized', mp_preapproval_id: 'pre_1', method: 'card', plan: 'monthly' })
+    expect(isActive(row, now)).toBe(false)
   })
 
-  it('never grants Premium for an unknown status, and ignores subscriptions without a user', () => {
-    expect(preapprovalToSubscriptionRow({ id: 'p', status: 'something_new', external_reference: 'u' }, now)?.status).toBe(
-      'pending',
-    )
-    expect(preapprovalToSubscriptionRow({ id: 'p', status: 'authorized', external_reference: '' }, now)).toBeNull()
+  it('an unknown status counts as pending', () => {
+    expect(applyPreapprovalStatus(null, { id: 'p', status: 'something_new' }, ref, now).status).toBe('pending')
   })
 })
 
 describe('buildPreapprovalRequest', () => {
   it('asks for a monthly charge in reais for this user', () => {
-    const body = buildPreapprovalRequest({ userId: 'u1', email: 'a@b.com', priceBrl: 19.9, backUrl: 'https://x/?premium=voltou' })
+    const body = buildPreapprovalRequest({ userId: 'u1', email: 'a@b.com', plan: 'monthly', priceBrl: 19.9, backUrl: 'https://x/?premium=voltou' })
     expect(body).toMatchObject({
-      external_reference: 'u1',
+      external_reference: 'premium|u1|monthly|subscription',
       payer_email: 'a@b.com',
       status: 'pending',
       auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: 19.9, currency_id: 'BRL' },

@@ -1,23 +1,62 @@
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { PremiumContext, type PremiumState, type SubscriptionStatus } from './premiumState'
+import { canRefund, DEFAULT_PRICES, displayState, isActive, PIX_PLANS, type PlanId, type PlanPrices, type SubscriptionRecord } from '../../functions/_lib/plans'
+import { PremiumContext, type PremiumState } from './premiumState'
 import { isPremiumConfigured, supabase } from './supabaseClient'
+
+async function postWithSession(path: string, body: unknown): Promise<{ ok: boolean; body: Record<string, unknown> }> {
+  if (!supabase) return { ok: false, body: { error: 'O Premium ainda não está disponível.' } }
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return { ok: false, body: { error: 'Entre na sua conta.' } }
+  try {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return { ok: response.ok, body: (await response.json().catch(() => ({}))) as Record<string, unknown> }
+  } catch {
+    return { ok: false, body: { error: 'Sem conexão com o servidor. Tente de novo.' } }
+  }
+}
 
 export function PremiumProvider({ children, onOpenPremium }: { children: ReactNode; onOpenPremium: () => void }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [status, setStatus] = useState<SubscriptionStatus>('none')
+  const [subscription, setSubscription] = useState<SubscriptionRecord | null>(null)
   const [loading, setLoading] = useState(isPremiumConfigured)
+  const [prices, setPrices] = useState<PlanPrices>(DEFAULT_PRICES)
+  const [pixPlans, setPixPlans] = useState<readonly PlanId[]>(PIX_PLANS)
+  // Access ends by the clock (no notice comes when a paid month runs out), so look again every minute.
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    if (!isPremiumConfigured) return
+    fetch('/api/plans')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { prices?: PlanPrices; pixPlans?: PlanId[] } | null) => {
+        if (body?.prices) setPrices(body.prices)
+        if (body?.pixPlans) setPixPlans(body.pixPlans)
+      })
+      .catch(() => undefined)
+  }, [])
 
   const refreshSubscription = useCallback(async () => {
     if (!supabase) return
     const { data } = await supabase.auth.getSession()
     const userId = data.session?.user.id
     if (!userId) {
-      setStatus('none')
+      setSubscription(null)
       return
     }
-    const { data: row } = await supabase.from('subscriptions').select('status').eq('user_id', userId).maybeSingle()
-    setStatus((row?.status as SubscriptionStatus | undefined) ?? 'none')
+    const { data: row } = await supabase.from('subscriptions').select('*').eq('user_id', userId).maybeSingle()
+    setSubscription((row as SubscriptionRecord | null) ?? null)
+    setNow(new Date())
   }, [])
 
   useEffect(() => {
@@ -44,8 +83,13 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
       configured: isPremiumConfigured,
       loading,
       email: session?.user.email ?? null,
-      status,
-      isPremium: status === 'authorized',
+      status: subscription?.status ?? 'none',
+      subscription,
+      display: displayState(subscription, now),
+      isPremium: isActive(subscription, now),
+      prices,
+      pixPlans,
+      canRefund: canRefund(subscription, now),
       async sendLoginLink(email) {
         if (!supabase) return { error: 'O Premium ainda não está disponível.' }
         const { error } = await supabase.auth.signInWithOtp({
@@ -56,30 +100,25 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
       },
       async signOut() {
         await supabase?.auth.signOut()
-        setStatus('none')
+        setSubscription(null)
       },
-      async startCheckout() {
-        if (!supabase) return { error: 'O Premium ainda não está disponível.' }
-        const { data } = await supabase.auth.getSession()
-        const token = data.session?.access_token
-        if (!token) return { error: 'Entre na sua conta para assinar.' }
-        try {
-          const response = await fetch('/api/checkout', {
-            method: 'POST',
-            headers: { authorization: `Bearer ${token}` },
-          })
-          const body = (await response.json().catch(() => ({}))) as { url?: string; error?: string }
-          if (!response.ok || !body.url) return { error: body.error ?? 'Não foi possível abrir o pagamento agora.' }
-          window.location.assign(body.url)
-          return { error: null }
-        } catch {
-          return { error: 'Sem conexão com o servidor. Tente de novo.' }
-        }
+      async startCheckout(plan) {
+        const result = await postWithSession('/api/checkout', { plan })
+        const url = typeof result.body.url === 'string' ? result.body.url : null
+        if (!result.ok || !url) return { error: typeof result.body.error === 'string' ? result.body.error : 'Não foi possível abrir o pagamento agora.' }
+        window.location.assign(url)
+        return { error: null }
+      },
+      async cancelSubscription(refund) {
+        const result = await postWithSession('/api/subscription/cancel', { refund })
+        await refreshSubscription()
+        if (!result.ok) return { error: typeof result.body.error === 'string' ? result.body.error : 'Não consegui cancelar agora.' }
+        return { error: null, refunded: result.body.refunded === true }
       },
       refreshSubscription,
       openPremium: onOpenPremium,
     }),
-    [loading, session, status, refreshSubscription, onOpenPremium],
+    [loading, session, subscription, now, prices, pixPlans, refreshSubscription, onOpenPremium],
   )
 
   return <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>

@@ -1,10 +1,11 @@
 import { Check, Crown, Mail, X } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '../components/ui/Button'
 import { IconButton } from '../components/ui/IconButton'
 import { Modal } from '../components/ui/Modal'
-import { IS_PREVIEW, PREMIUM_PRICE_LABEL } from './config'
-import { usePremium } from './premiumState'
+import { IS_PREVIEW } from './config'
+import { PlanPicker } from './PlanPicker'
+import { formatDate, formatPrice, usePremium, type PlanId } from './premiumState'
 
 
 const FREE_FEATURES = [
@@ -37,6 +38,14 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
   const [linkSentTo, setLinkSentTo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [plan, setPlan] = useState<PlanId>('yearly')
+
+  // The links to the terms open their page: close this window so it shows.
+  useEffect(() => {
+    if (!open) return
+    window.addEventListener('hashchange', onClose)
+    return () => window.removeEventListener('hashchange', onClose)
+  }, [open, onClose])
 
   async function handleSendLink(event: FormEvent) {
     event.preventDefault()
@@ -51,7 +60,7 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
   async function handleSubscribe() {
     setBusy(true)
     setError(null)
-    const result = await premium.startCheckout()
+    const result = await premium.startCheckout(plan)
     setBusy(false)
     if (result.error) setError(result.error)
   }
@@ -78,7 +87,9 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
             </ul>
           </div>
           <div className="premium-plan premium-plan--highlight">
-            <p className="premium-plan__name">{premium.configured ? `Premium · ${PREMIUM_PRICE_LABEL}` : 'Premium · em breve'}</p>
+            <p className="premium-plan__name">
+              {premium.configured ? `Premium · a partir de ${formatPrice(premium.prices.monthly)} por mês` : 'Premium · em breve'}
+            </p>
             <ul>
               {PREMIUM_FEATURES.map((feature) => (
                 <li key={feature}>
@@ -134,15 +145,15 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
           <div className="premium-modal__account">
             <p className="premium-modal__note">
               Você entrou como <strong>{premium.email}</strong>.
-              {premium.status === 'pending' && ' Se você já pagou, a confirmação do Mercado Pago pode levar alguns minutos.'}
-              {premium.status === 'paused' && ' Sua assinatura está pausada.'}
-              {premium.status === 'cancelled' && ' Sua assinatura foi cancelada.'}
+              {premium.display === 'pending' && ' Se você já pagou, a confirmação do Mercado Pago pode levar alguns minutos.'}
+              {premium.display === 'ended' && ' Seu Premium terminou. Suas ordens e materiais na nuvem continuam guardados e voltam quando você assinar de novo.'}
             </p>
+            <PlanPicker prices={premium.prices} value={plan} onChange={setPlan} />
             <div className="premium-modal__actions">
               <Button variant="primary" icon={<Crown size={16} />} onClick={handleSubscribe} loading={busy} loadingLabel="Abrindo...">
-                Assinar por {PREMIUM_PRICE_LABEL}
+                {plan === 'monthly' ? `Assinar por ${formatPrice(premium.prices.monthly)} por mês` : `Pagar ${formatPrice(premium.prices.yearly)} pelo ano`}
               </Button>
-              {premium.status === 'pending' && (
+              {premium.display === 'pending' && (
                 <Button variant="secondary" onClick={() => void premium.refreshSubscription()}>
                   Já paguei, atualizar
                 </Button>
@@ -151,14 +162,15 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
                 Sair
               </Button>
             </div>
-            <p className="premium-modal__hint">O pagamento é feito na página do Mercado Pago. Você pode cancelar quando quiser.</p>
           </div>
         )}
 
         {premium.configured && !premium.loading && premium.isPremium && (
           <div className="premium-modal__account">
             <p className="premium-modal__note">
-              Você é Premium, entrou como <strong>{premium.email}</strong>. Obrigado pelo apoio!
+              Você é Premium, entrou como <strong>{premium.email}</strong>.
+              {premium.subscription?.access_until && ` Seu acesso vai até ${formatDate(premium.subscription.access_until)}.`} Para ver ou cancelar, abra
+              Conta.
             </p>
             <div className="premium-modal__actions">
               <Button variant="ghost" onClick={() => void premium.signOut()}>

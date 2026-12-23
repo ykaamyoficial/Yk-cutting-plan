@@ -1,33 +1,52 @@
 # Como ligar o Premium
 
-O código do Premium já está pronto. Enquanto as configurações abaixo não forem feitas, o site funciona igual, só que o Premium aparece como "está chegando". Nenhuma cobrança acontece até você ligar o Mercado Pago com as credenciais de produção.
+O código do Premium já está pronto. Enquanto as configurações abaixo não forem feitas, o site funciona igual, só que o Premium aparece como "em breve". Nenhuma cobrança acontece até você ligar o Mercado Pago com as credenciais de produção.
 
-**Como funciona:** a pessoa entra com um link que chega no e-mail (sem senha, pelo Supabase). Ao assinar, ela vai para a página do Mercado Pago e paga lá. O Mercado Pago avisa o site, o site confere a assinatura direto no Mercado Pago e libera o Premium. As ordens e os materiais salvos na nuvem só abrem para quem tem assinatura ativa, e quem garante isso é o próprio banco de dados.
+**Como funciona:** a pessoa entra com um link que chega no e-mail (sem senha, pelo Supabase) e escolhe o plano:
+
+- **Mensal, R$ 19,90:** assinatura no cartão, renova todo mês até ela cancelar em Conta.
+- **Anual, R$ 199 (R$ 179 na promoção de lançamento):** pago uma vez, no cartão à vista ou no Pix. Não renova sozinho.
+
+Ela paga na página do Mercado Pago. O Mercado Pago avisa o site, o site confere o pagamento direto no Mercado Pago e libera o Premium até uma data (`access_until`). Quem decide o acesso é essa data, guardada no banco de dados: quando ela passa, o Premium fecha sozinho, mesmo sem aviso nenhum. Cada pagamento conta uma vez só, por mais que o aviso se repita, e aviso sem a assinatura secreta do Mercado Pago é recusado.
+
+- **Pagamento recusado no mensal:** o Mercado Pago tenta de novo. O Premium continua até o fim do mês pago, mais 3 dias, e a página Conta mostra como trocar o cartão.
+- **Cancelar:** em Conta. Para as cobranças e mantém o Premium até o fim do mês pago.
+- **Desistir em 7 dias:** em Conta, "Desistir e receber o dinheiro de volta" devolve o último pagamento pelo Mercado Pago e encerra o Premium na hora (CDC art. 49; Decreto 7.962, art. 5).
+
+## 0. Antes de ligar
+
+- Revise as páginas **Termos de uso** (`#termos`) e **Política de privacidade** (`#privacidade`). São rascunhos: complete seu nome ou razão social, CPF ou CNPJ e e-mail de atendimento nas variáveis `VITE_SELLER_*` abaixo, e a data de publicação.
+- Aplique no Supabase a migração `supabase/migrations/20261224000000_subscription_v2.sql` (só acrescenta colunas e a tabela de pagamentos). Ela ainda não foi aplicada.
 
 ## 1. Supabase (login e banco de dados)
 
 O projeto **plano-de-corte** já foi criado na organização Ykaamy Pro, na região de São Paulo, com as tabelas deste repositório (`supabase/migrations/`). Endereço: https://supabase.com/dashboard/project/tolrojzggsdihsezgbnl
 
 1. Abra **Authentication** > **URL Configuration**:
-   - **Site URL:** o endereço do site, por exemplo `https://plano-de-corte.pages.dev`
-   - **Redirect URLs:** clique em **Add URL** e adicione `https://plano-de-corte.pages.dev/**` e `https://*.plano-de-corte.pages.dev/**` (para as prévias)
-2. Abra **Project Settings** > **API Keys** e copie a **Secret key**. Ela nunca vai no site, só no servidor do Cloudflare. As duas informações públicas já estão aqui:
+   - **Site URL:** o endereço do site no Cloudflare, por exemplo `https://plano-de-corte.pages.dev`
+   - **Redirect URLs:** clique em **Add URL** e adicione `https://plano-de-corte.pages.dev/**`
+2. Abra **Project Settings** > **API Keys**. A **Secret key** você mesmo cola no Cloudflare (passo 3). Ela nunca vai no site nem no chat. As duas informações públicas já estão aqui:
    - **Project URL:** `https://tolrojzggsdihsezgbnl.supabase.co`
    - **Publishable key:** `sb_publishable_yDdUxnFqKaqkhYUOoOcr8g_bbSiLsAm`
 
-## 2. Mercado Pago (assinatura)
+## 2. Mercado Pago (cobrança)
 
-1. Entre em https://www.mercadopago.com.br/developers/panel/app e clique em **Criar aplicação**.
-2. Na aplicação, abra **Credenciais de teste** e anote o **Access Token**. Comece pelo de teste: ele não cobra ninguém.
-3. Abra **Webhooks** > **Configurar notificações**:
+1. Crie a conta de vendedor em https://www.mercadopago.com.br (os termos são seus de aceitar).
+2. Entre em https://www.mercadopago.com.br/developers/panel/app e clique em **Criar aplicação**. Escolha **Pagamentos online** e marque **Checkout Pro** e **Assinaturas**.
+3. Na aplicação, abra **Credenciais de teste** e copie o **Access Token** de teste. Ele não cobra ninguém.
+4. Abra **Webhooks** > **Configurar notificações**, no modo de teste:
    - **URL:** `https://plano-de-corte.pages.dev/api/mercadopago-webhook`
-   - **Eventos:** marque **Planos e assinaturas**
-   - Salve e anote a **Assinatura secreta**.
-4. Quando os testes estiverem certos, troque pelo **Access Token** de **Credenciais de produção**. A partir daí a cobrança é real.
+   - **Eventos:** marque **Pagamentos** e **Planos e assinaturas** (o segundo traz as cobranças do mensal).
+   - Salve e copie a **Assinatura secreta**.
+5. Teste com os cartões de teste do Mercado Pago. Quando estiver certo, repita os passos 3 e 4 no **modo produção** (Access Token de **Credenciais de produção** e webhook de produção). A partir daí a cobrança é real.
 
-## 3. Cloudflare Pages (onde o site roda)
+## 3. Cloudflare Pages (onde o Premium roda)
 
-No projeto do Cloudflare, abra **Settings** > **Variables and Secrets** e clique em **Add** para cada linha:
+O GitHub Pages mostra só a parte grátis, porque não roda as funções do servidor (`functions/`). O Premium precisa do Cloudflare Pages.
+
+1. Em https://dash.cloudflare.com abra **Workers & Pages** > **Create** > **Pages** > **Connect to Git** e escolha o repositório `ykaamyoficial/Yk-cutting-plan`, ramo `main`.
+2. **Build command:** `npm run build` · **Build output directory:** `dist`.
+3. Abra **Settings** > **Variables and Secrets** e clique em **Add** para cada linha. Os do tipo Secret você mesmo cola, direto do Supabase e do Mercado Pago:
 
 | Nome | Valor | Tipo |
 | --- | --- | --- |
@@ -35,13 +54,20 @@ No projeto do Cloudflare, abra **Settings** > **Variables and Secrets** e clique
 | `VITE_SUPABASE_ANON_KEY` | `sb_publishable_yDdUxnFqKaqkhYUOoOcr8g_bbSiLsAm` | Text |
 | `SUPABASE_URL` | `https://tolrojzggsdihsezgbnl.supabase.co` | Text |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key do Supabase | Secret |
-| `MP_ACCESS_TOKEN` | Access Token do Mercado Pago | Secret |
+| `MP_ACCESS_TOKEN` | Access Token do Mercado Pago (teste, depois produção) | Secret |
 | `MP_WEBHOOK_SECRET` | Assinatura secreta do webhook | Secret |
 | `APP_URL` | `https://plano-de-corte.pages.dev` | Text |
-| `PREMIUM_PRICE_BRL` | `19.90` (valor cobrado por mês) | Text |
-| `VITE_PREMIUM_PRICE_LABEL` | `R$ 19,90 por mês` (texto que aparece no site) | Text |
+| `PREMIUM_PRICE_MONTHLY_BRL` | `19.90` | Text |
+| `PREMIUM_PRICE_YEARLY_BRL` | `199` | Text |
+| `PREMIUM_PROMO_YEARLY_BRL` | `179` | Text |
+| `PREMIUM_PROMO_UNTIL` | último dia da promoção, por exemplo `2027-02-28` (30 dias depois de abrir o Premium) | Text |
+| `VITE_SELLER_NAME` | seu nome ou razão social | Text |
+| `VITE_SELLER_DOCUMENT` | seu CPF ou CNPJ | Text |
+| `VITE_SELLER_EMAIL` | e-mail de atendimento | Text |
 
-Depois de salvar, abra **Deployments** e clique em **Retry deployment** no último, para o site ser montado com as configurações novas.
+4. Depois de salvar, abra **Deployments** e clique em **Retry deployment** no último.
+
+**Preço e promoção:** quem decide o valor cobrado é o servidor, com essas variáveis, nunca a página. A promoção vale até o fim do dia `PREMIUM_PROMO_UNTIL` no horário de Brasília e depois o anual volta sozinho a R$ 199. Sem `PREMIUM_PROMO_UNTIL`, não há promoção. Quem já assinou o mensal continua pagando o preço do dia em que assinou.
 
 ## O que fica em cada plano
 
@@ -51,7 +77,11 @@ Depois de salvar, abra **Deployments** e clique em **Retry deployment** no últi
 ## Arquivos
 
 - `src/premium/`: telas do Premium (login, assinatura, ordens na nuvem, materiais, colar do Excel)
-- `functions/api/checkout.ts`: cria a assinatura no Mercado Pago
-- `functions/api/mercadopago-webhook.ts`: recebe o aviso do Mercado Pago e libera ou bloqueia o Premium
+- `functions/_lib/plans.ts`: planos, preços, promoção e as regras de quem tem Premium (testadas em `src/tests/subscription.test.ts`)
+- `functions/api/plans.ts`: preços do dia para a página
+- `functions/api/checkout.ts`: cria a assinatura mensal ou o pagamento do anual no Mercado Pago
+- `functions/api/mercadopago-webhook.ts`: recebe os avisos do Mercado Pago, confere a assinatura secreta e libera o Premium
+- `functions/api/subscription/cancel.ts`: cancelar e desistir com o dinheiro de volta
 - `supabase/migrations/20261222000000_premium.sql`: tabelas e regras de acesso
-- `supabase/migrations/20261223000000_leftovers.sql`: tabela da lista de sobras (Premium). Ainda não foi criada no Supabase: precisa ser aplicada antes de publicar.
+- `supabase/migrations/20261223000000_leftovers.sql`: tabela da lista de sobras (Premium). Já aplicada.
+- `supabase/migrations/20261224000000_subscription_v2.sql`: planos, prazo de acesso e pagamentos. Ainda não aplicada.

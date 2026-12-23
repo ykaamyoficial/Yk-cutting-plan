@@ -3,8 +3,7 @@
  * Cloudflare Pages Functions (Web Crypto + fetch), and the tests import them
  * directly, so nothing here touches Cloudflare-only globals.
  */
-
-export type SubscriptionStatus = 'pending' | 'authorized' | 'paused' | 'cancelled'
+import { buildReference, type PlanId } from './plans'
 
 export interface MercadoPagoPreapproval {
   id: string
@@ -13,52 +12,77 @@ export interface MercadoPagoPreapproval {
   next_payment_date?: string | null
 }
 
-export interface SubscriptionRow {
-  user_id: string
-  status: SubscriptionStatus
-  mp_preapproval_id: string
-  next_payment_date: string | null
-  updated_at: string
+/** GET /v1/payments/{id}: the fields we trust. */
+export interface MercadoPagoPayment {
+  id: number | string
+  status: string
+  transaction_amount: number
+  currency_id?: string
+  date_approved?: string | null
+  date_created?: string | null
+  external_reference?: string | null
+  payment_type_id?: string
+  point_of_interaction?: { type?: string } | null
+  metadata?: Record<string, unknown> | null
 }
 
-const KNOWN_STATUSES: readonly SubscriptionStatus[] = ['pending', 'authorized', 'paused', 'cancelled']
-
-/** Turns the preapproval Mercado Pago returns into the row we keep in Supabase. Returns null when it can't be tied to a user. */
-export function preapprovalToSubscriptionRow(preapproval: MercadoPagoPreapproval, now = new Date()): SubscriptionRow | null {
-  const userId = preapproval.external_reference?.trim()
-  if (!userId) return null
-  const status = (KNOWN_STATUSES as readonly string[]).includes(preapproval.status)
-    ? (preapproval.status as SubscriptionStatus)
-    : 'pending'
-  return {
-    user_id: userId,
-    status,
-    mp_preapproval_id: preapproval.id,
-    next_payment_date: preapproval.next_payment_date ?? null,
-    updated_at: now.toISOString(),
-  }
+/** GET /authorized_payments/{id}: one charge of a card subscription. */
+export interface MercadoPagoAuthorizedPayment {
+  id: number | string
+  preapproval_id: string
+  status?: string
+  payment?: { id?: number | string | null; status?: string | null } | null
 }
 
-/** Body for POST https://api.mercadopago.com/preapproval (subscription without a plan, payer picks the card on Mercado Pago's page). */
-export function buildPreapprovalRequest(input: {
-  userId: string
-  email: string
-  priceBrl: number
-  backUrl: string
-}) {
+const PLAN_NAME: Record<PlanId, string> = { monthly: 'mensal', yearly: 'anual' }
+
+/** Body for POST https://api.mercadopago.com/preapproval: card subscription, the payer types the card on Mercado Pago's page. */
+export function buildPreapprovalRequest(input: { userId: string; email: string; plan: PlanId; priceBrl: number; backUrl: string }) {
   return {
-    reason: 'Plano de Corte Premium',
-    external_reference: input.userId,
+    reason: `Plano de Corte Premium ${PLAN_NAME[input.plan]}`,
+    external_reference: buildReference(input.userId, input.plan),
     payer_email: input.email,
     back_url: input.backUrl,
     status: 'pending',
     auto_recurring: {
-      frequency: 1,
+      frequency: input.plan === 'monthly' ? 1 : 12,
       frequency_type: 'months',
       transaction_amount: Math.round(input.priceBrl * 100) / 100,
       currency_id: 'BRL',
     },
   }
+}
+
+/** Body for POST https://api.mercadopago.com/checkout/preferences: paid once (card in one go, or Pix), no renewal. */
+export function buildOncePreference(input: { userId: string; email: string; plan: PlanId; priceBrl: number; appUrl: string }) {
+  const back = `${input.appUrl}/?premium=voltou`
+  return {
+    items: [
+      {
+        id: `premium-${input.plan}`,
+        title: `Plano de Corte Premium ${PLAN_NAME[input.plan]} (não renova sozinho)`,
+        quantity: 1,
+        unit_price: Math.round(input.priceBrl * 100) / 100,
+        currency_id: 'BRL',
+      },
+    ],
+    payer: { email: input.email },
+    external_reference: buildReference(input.userId, input.plan),
+    // Card in one payment or Pix. Boleto is left out: it takes days to clear.
+    payment_methods: { excluded_payment_types: [{ id: 'ticket' }], installments: 1 },
+    back_urls: { success: back, pending: back, failure: back },
+    auto_return: 'approved',
+    notification_url: `${input.appUrl}/api/mercadopago-webhook`,
+    statement_descriptor: 'PLANO DE CORTE',
+  }
+}
+
+export function isPixPayment(payment: MercadoPagoPayment): boolean {
+  return payment.payment_type_id === 'bank_transfer' || payment.point_of_interaction?.type === 'PIX'
+}
+
+export function paymentMethodOf(payment: MercadoPagoPayment): 'card' | 'pix' {
+  return isPixPayment(payment) ? 'pix' : 'card'
 }
 
 function parseSignatureHeader(header: string): { ts: string; v1: string } | null {

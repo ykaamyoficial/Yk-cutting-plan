@@ -34,13 +34,15 @@ O projeto **plano-de-corte** já foi criado na organização Ykaamy Pro, na regi
 ## 2. Mercado Pago (cobrança)
 
 1. Crie a conta de vendedor em https://www.mercadopago.com.br (os termos são seus de aceitar).
-2. Entre em https://www.mercadopago.com.br/developers/panel/app e clique em **Criar aplicação**. Escolha **Pagamentos online** e marque **Checkout Pro** e **Assinaturas**.
+2. Entre em https://www.mercadopago.com.br/developers/panel/app e clique em **Criar aplicação**. O painel deixa escolher só uma solução: escolha **Assinaturas** (já feito em 23/12/2026).
+   - **O anual usa Checkout Pro com a mesma aplicação.** A documentação do Mercado Pago não diz se as credenciais de uma aplicação criada como Assinaturas também criam pagamentos do Checkout Pro. Ela só diz que as credenciais são "vinculadas à aplicação" e sugere "uma aplicação para cada solução para manter tudo organizado", sem proibir. Por isso, no teste (passo 5), pague primeiro o anual: se a página do Mercado Pago abrir e o Premium liberar, a mesma aplicação serve para os dois planos.
+   - Se o anual der erro ao abrir o pagamento (o site mostra "Não foi possível abrir o pagamento agora"), crie uma segunda aplicação com a solução **Checkout Pro** e me avise: o servidor passa a usar as credenciais dela só para o anual.
 3. Na aplicação, abra **Credenciais de teste** e copie o **Access Token** de teste. Ele não cobra ninguém.
 4. Abra **Webhooks** > **Configurar notificações**, no modo de teste:
    - **URL:** `https://plano-de-corte-37u.pages.dev/api/mercadopago-webhook`
    - **Eventos:** marque **Pagamentos** e **Planos e assinaturas** (o segundo traz as cobranças do mensal).
    - Salve e copie a **Assinatura secreta**.
-5. Teste com os cartões de teste do Mercado Pago. Quando estiver certo, repita os passos 3 e 4 no **modo produção** (Access Token de **Credenciais de produção** e webhook de produção). A partir daí a cobrança é real.
+5. Teste com os cartões de teste do Mercado Pago, primeiro o anual (veja o aviso do passo 2) e depois o mensal. Quando estiver certo, repita os passos 3 e 4 no **modo produção** (Access Token de **Credenciais de produção** e webhook de produção). A partir daí a cobrança é real.
 
 ## 3. Cloudflare Pages (onde o Premium roda)
 

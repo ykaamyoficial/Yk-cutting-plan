@@ -84,7 +84,7 @@ describe('tela de entrar', () => {
     const state = fakePremium()
     renderPanel(state)
     const buttons = screen.getAllByRole('button')
-    expect(buttons[0].textContent).toMatch(/Continuar com o Google/)
+    expect(buttons[0]?.textContent).toMatch(/Continuar com o Google/)
 
     fireEvent.change(screen.getByLabelText('Seu e-mail'), { target: { value: ' Ana@Marcenaria.com ' } })
     await act(async () => {

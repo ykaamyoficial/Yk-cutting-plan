@@ -45,8 +45,8 @@ Depois de salvar, abra **Deployments** e clique em **Retry deployment** no últi
 
 ## O que fica em cada plano
 
-- **Grátis:** corte de barras e chapas, desenho de cada corte, relatório em PDF, ordens e materiais salvos no navegador, e sobras ou outros tamanhos digitados dentro do plano.
-- **Premium:** ordens e materiais salvos na nuvem, para abrir em qualquer aparelho, colar medidas do Excel, e a lista de sobras guardadas na conta: o botão "Cortei: atualizar sobras" tira as usadas e guarda as novas, e "Usar sobras guardadas" traz a lista para o plano. Sobras que um navegador guardou antes ficam nele, esperando o Premium.
+- **Grátis:** corte de barras e chapas, desenho de cada corte, relatório em PDF, ordens e materiais salvos no navegador, sobras ou outros tamanhos digitados dentro do plano, nome das peças e etiquetas, fita de borda e veio, lista para a loja (WhatsApp e planilha) e custo do plano.
+- **Premium:** ordens e materiais salvos na nuvem, para abrir em qualquer aparelho, colar medidas do Excel, e a lista de sobras guardadas na conta: o botão "Cortei: atualizar sobras" tira as usadas e guarda as novas, e "Usar sobras guardadas" traz a lista para o plano. Sobras que um navegador guardou antes ficam nele, esperando o Premium. Também o orçamento para o cliente, com nome e telefone da empresa, margem sobre o material e mão de obra (fica guardado só no aparelho).
 
 ## Arquivos
 

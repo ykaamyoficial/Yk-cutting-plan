@@ -1,3 +1,5 @@
+import { PlanCostSection } from '../cost/PlanCostSection'
+import { sheetPlanCost, type PlanPrices } from '../cost/planCost'
 import { ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ExtraStocksEditor } from '../../leftovers/ExtraStocksEditor'
@@ -45,6 +47,7 @@ interface SheetCuttingPlanCardProps {
   onLeftoversApplied: () => void
   /** Leftovers to use first and other sizes for this plan. */
   onUpdateExtraStocks: (stocks: SheetPlanStock[]) => void
+  onUpdatePrices: (prices: PlanPrices) => void
   /** Opens the printed report of the whole order. */
   onOpenReport?: () => void
   onOpenShopList?: () => void
@@ -91,6 +94,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
     materialSlot,
     onPasteMeasures,
     onUpdateExtraStocks,
+    onUpdatePrices,
     onLeftoversApplied,
     onUpdateEdgeTape,
     onUpdateDiscountEdgeTape,
@@ -99,6 +103,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
   },
   ref,
 ) {
+  const cost = sheetPlanCost(plan)
   const validation = validateSheetPlan(plan)
   const { settings } = useSettings()
   const calculateLabel = plan.calculationStatus === 'not_calculated' ? 'Calcular plano de chapa' : 'Recalcular plano de chapa'
@@ -305,6 +310,14 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                 <ExtraStocksEditor kind="sheet" material={plan.materialName} stocks={plan.extraStocks ?? []} onChange={onUpdateExtraStocks} />
               </details>
 
+              <PlanCostSection
+                kind="sheet"
+                prices={plan.prices}
+                cost={cost}
+                calculated={plan.calculationStatus === 'calculated'}
+                onChange={onUpdatePrices}
+              />
+
               <div className="plan-card__actions plan-card__actions--sticky">
                 <Button
                   variant="primary"
@@ -332,6 +345,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                 <SheetCuttingResult
                   onOpenReport={onOpenReport}
                   onOpenShopList={onOpenShopList}
+                  costTotal={cost?.total}
                   materialName={plan.materialName}
                   result={plan.result}
                   sheetWidthMm={plan.sheetWidthMm}

@@ -13,6 +13,8 @@ const FREE_FEATURES = [
   'Relatório para imprimir ou salvar em PDF',
   'Ordens e materiais salvos neste aparelho',
   'Sobras e outros tamanhos digitados no plano',
+  'Nome das peças, etiquetas, fita de borda e veio',
+  'Lista para a loja e custo do plano',
 ]
 
 const PREMIUM_FEATURES = [
@@ -21,6 +23,7 @@ const PREMIUM_FEATURES = [
   'Materiais na nuvem, em qualquer aparelho',
   'Lista de sobras guardadas, que se atualiza quando você corta',
   'Colar as medidas direto do Excel',
+  'Orçamento para o cliente com o nome da sua empresa',
 ]
 
 interface PremiumModalProps {

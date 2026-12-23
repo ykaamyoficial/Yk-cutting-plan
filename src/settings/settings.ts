@@ -14,6 +14,8 @@ export interface Settings {
   defaultAllowRotation: boolean
   /** Shown at the top of every report. */
   companyName: string
+  /** Phone or WhatsApp shown on quotes. */
+  companyPhone: string
   theme: ThemePreference
   /** Shortest leftover worth keeping, in mm (for sheets: the shorter side). */
   minLeftoverMm: number
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultSheetEdgeMarginMm: null,
   defaultAllowRotation: true,
   companyName: '',
+  companyPhone: '',
   theme: 'auto',
   minLeftoverMm: 300,
 }
@@ -48,6 +51,7 @@ export function normalizeSettings(value: unknown): Settings {
     defaultSheetEdgeMarginMm: isNumberOrNull(stored.defaultSheetEdgeMarginMm) ? stored.defaultSheetEdgeMarginMm : null,
     defaultAllowRotation: typeof stored.defaultAllowRotation === 'boolean' ? stored.defaultAllowRotation : true,
     companyName: typeof stored.companyName === 'string' ? stored.companyName.slice(0, 80) : '',
+    companyPhone: typeof stored.companyPhone === 'string' ? stored.companyPhone.slice(0, 40) : '',
     theme: stored.theme === 'light' || stored.theme === 'dark' || stored.theme === 'auto' ? stored.theme : 'auto',
     minLeftoverMm:
       typeof stored.minLeftoverMm === 'number' && Number.isInteger(stored.minLeftoverMm) && stored.minLeftoverMm > 0

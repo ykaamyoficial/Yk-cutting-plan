@@ -42,6 +42,8 @@ export interface SheetCuttingPlan {
   edgeTapeMm?: number | null
   /** Cut the pieces smaller by the tape, so they end at the typed size. */
   discountEdgeTape?: boolean
+  /** Prices for the cost and quote, in reais. Missing in older orders. */
+  prices?: { stockPrice: number | null; tapePricePerMetre?: number | null; otherCost?: number | null }
   items: SheetCuttingItem[]
   result: SheetCuttingResult | null
   calculationStatus: CalculationStatus

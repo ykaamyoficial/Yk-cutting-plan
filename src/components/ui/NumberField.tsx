@@ -31,6 +31,15 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
   // after they leave the field empty or once it holds a value (e.g. a piece that
   // doesn't fit the bar), so a fresh plan isn't covered in red.
   const [touched, setTouched] = useState(false)
+  // Decimal fields are typed with a comma, as in Brazil ("1,2"), so they keep what was typed while it still means the same number.
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = decimal
+    ? draft !== null && parseNumberInput(draft) === value
+      ? draft
+      : value === null
+        ? ''
+        : String(value).replace('.', ',')
+    : (value ?? '')
   const visibleError = touched || value !== null ? error : null
 
   const input = (
@@ -38,16 +47,24 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
       <input
         ref={ref}
         id={id}
-        type="number"
+        type={decimal ? 'text' : 'number'}
         inputMode={decimal ? 'decimal' : 'numeric'}
-        step={decimal ? 'any' : 1}
-        min={min}
-        value={value ?? ''}
+        step={decimal ? undefined : 1}
+        min={decimal ? undefined : min}
+        value={shown}
         placeholder={placeholder}
         aria-label={ariaLabel ?? label}
         aria-invalid={visibleError ? 'true' : undefined}
         className="form-control"
-        onChange={(event) => onChange(parseNumberInput(event.target.value))}
+        onChange={(event) => {
+          if (decimal) {
+            const raw = event.target.value.replace(/[^\d.,]/g, '')
+            const parsed = parseNumberInput(raw)
+            if (raw !== '' && (parsed === null || (min !== undefined && parsed < min))) return
+            setDraft(raw)
+            onChange(parsed)
+          } else onChange(parseNumberInput(event.target.value))
+        }}
         onBlur={() => setTouched(true)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && onEnter) {

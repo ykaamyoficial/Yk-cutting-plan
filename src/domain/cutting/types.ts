@@ -11,6 +11,8 @@ export interface CuttingPlan {
   kerfMm: number | null
   /** Other bar lengths for this plan: more new sizes, and leftovers to use first. Missing in older orders. */
   extraStocks?: PlanStock[]
+  /** Prices for the cost and quote, in reais. Missing in older orders. */
+  prices?: { stockPrice: number | null; tapePricePerMetre?: number | null; otherCost?: number | null }
   items: CuttingItem[]
   result: CuttingPlanResult | null
   calculationStatus: CalculationStatus

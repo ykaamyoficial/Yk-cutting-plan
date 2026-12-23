@@ -182,7 +182,7 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
 
       <div className="page-grid">
         <section className="card panel">
-          <h2 className="panel__title">Relatório</h2>
+          <h2 className="panel__title">Relatório e orçamento</h2>
           <label className="field" htmlFor="company-name">
             <span className="field__label">Nome da empresa no topo do relatório</span>
             <div className="form-control-wrapper">
@@ -193,6 +193,20 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
                 maxLength={80}
                 value={settings.companyName}
                 onChange={(event) => updateSettings({ companyName: event.target.value })}
+              />
+            </div>
+          </label>
+          <label className="field" htmlFor="company-phone">
+            <span className="field__label">Telefone ou WhatsApp no orçamento</span>
+            <div className="form-control-wrapper">
+              <input
+                id="company-phone"
+                className="form-control"
+                inputMode="tel"
+                placeholder="Ex.: (62) 99999-0000"
+                maxLength={40}
+                value={settings.companyPhone}
+                onChange={(event) => updateSettings({ companyPhone: event.target.value })}
               />
             </div>
           </label>

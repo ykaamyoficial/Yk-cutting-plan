@@ -124,6 +124,11 @@ export function useSheetCuttingOrder() {
   }
 
   /** Other sheet sizes and leftovers for the plan. */
+  /** Prices only change the cost, never the cut: the plan stays calculated. */
+  function setPrices(planId: string, prices: NonNullable<SheetCuttingPlan['prices']>) {
+    updatePlan(planId, (plan) => ({ ...plan, prices }))
+  }
+
   function setExtraStocks(planId: string, extraStocks: SheetPlanStock[]) {
     updatePlan(planId, (plan) => invalidateIfCalculated({ ...plan, extraStocks }))
   }
@@ -251,6 +256,7 @@ export function useSheetCuttingOrder() {
     setKerf,
     setEdgeMargin,
     setExtraStocks,
+    setPrices,
     setEdgeTape,
     setDiscountEdgeTape,
     setAllowRotation,

@@ -157,3 +157,78 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Orçamento */
+.quote__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 3px solid var(--accent-primary, #c2410c);
+}
+
+.quote__company {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.quote__phone {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.quote__title {
+  text-align: right;
+}
+
+.quote__title h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.quote__title p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.quote__client {
+  margin: 0 0 4px;
+}
+
+.quote__table {
+  margin-top: 12px;
+}
+
+.quote__table th:nth-child(2),
+.quote__table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.quote__money {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote__table th:last-child {
+  text-align: right;
+}
+
+.quote__table tfoot td {
+  padding-top: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  border-top: 2px solid currentColor;
+}
+
+.quote__validity,
+.quote__notes {
+  margin: 12px 0 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+}

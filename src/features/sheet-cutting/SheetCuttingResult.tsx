@@ -1,3 +1,4 @@
+import { formatMoney } from '../cost/planCost'
 import { ChevronLeft, ChevronRight, FileText, Maximize2, ShoppingCart } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui/Button'
@@ -19,6 +20,8 @@ interface SheetCuttingResultProps {
   /** Opens the printed report of the whole order. */
   onOpenReport?: () => void
   onOpenShopList?: () => void
+  /** What the plan costs, once a price was typed. */
+  costTotal?: number
 }
 
 export interface LayoutGroup {
@@ -132,6 +135,7 @@ export function SheetCuttingResult({
   kerfMm,
   onOpenReport,
   onOpenShopList,
+  costTotal,
 }: SheetCuttingResultProps) {
   const colorMap = useMemo(() => buildColorMapByKey(result.items, (item) => item.itemId), [result.items])
   const names = useMemo(() => namesOf(result.items), [result.items])
@@ -201,6 +205,11 @@ export function SheetCuttingResult({
           {tape.metres > 0 && (
             <span title={`${formatMetres(tape.withTrimMetres)} com 5 cm a mais por lado para o acabamento`}>
               <strong>{formatMetres(tape.metres)}</strong> de fita
+            </span>
+          )}
+          {costTotal !== undefined && (
+            <span>
+              <strong>{formatMoney(costTotal)}</strong> de custo
             </span>
           )}
         </div>

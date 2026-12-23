@@ -1,3 +1,5 @@
+import { PlanCostSection } from '../cost/PlanCostSection'
+import { linearPlanCost, type PlanPrices } from '../cost/planCost'
 import { Calculator, ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ExtraStocksEditor } from '../../leftovers/ExtraStocksEditor'
@@ -39,6 +41,7 @@ interface CuttingPlanCardProps {
   onLeftoversApplied: () => void
   /** Leftovers to use first and other sizes for this plan. */
   onUpdateExtraStocks: (stocks: PlanStock[]) => void
+  onUpdatePrices: (prices: PlanPrices) => void
 }
 
 const STOCK_LENGTH_SUGGESTIONS = [
@@ -77,10 +80,12 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
     materialSlot,
     onPasteMeasures,
     onUpdateExtraStocks,
+    onUpdatePrices,
     onLeftoversApplied,
   },
   ref,
 ) {
+  const cost = linearPlanCost(plan)
   const validation = validatePlan(plan)
   const { settings } = useSettings()
   const calculateLabel = plan.calculationStatus === 'not_calculated' ? 'Calcular plano' : 'Recalcular plano'
@@ -238,6 +243,14 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
                 </summary>
                 <ExtraStocksEditor kind="linear" material={plan.materialName} stocks={plan.extraStocks ?? []} onChange={onUpdateExtraStocks} />
               </details>
+
+              <PlanCostSection
+                kind="linear"
+                prices={plan.prices}
+                cost={cost}
+                calculated={plan.calculationStatus === 'calculated'}
+                onChange={onUpdatePrices}
+              />
 
               <div className="plan-card__actions plan-card__actions--sticky">
                 <Button

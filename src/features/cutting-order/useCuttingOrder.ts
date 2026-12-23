@@ -93,6 +93,11 @@ export function useCuttingOrder() {
   }
 
   /** Other bar lengths and leftovers for the plan. */
+  /** Prices only change the cost, never the cut: the plan stays calculated. */
+  function setPrices(planId: string, prices: NonNullable<CuttingPlan['prices']>) {
+    updatePlan(planId, (plan) => ({ ...plan, prices }))
+  }
+
   function setExtraStocks(planId: string, extraStocks: PlanStock[]) {
     updatePlan(planId, (plan) => invalidateIfCalculated({ ...plan, extraStocks }))
   }
@@ -216,6 +221,7 @@ export function useCuttingOrder() {
     setStockLength,
     setKerf,
     setExtraStocks,
+    setPrices,
     addItem,
     updateItem,
     removeItem,

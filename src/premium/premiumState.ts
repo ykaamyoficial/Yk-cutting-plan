@@ -43,6 +43,8 @@ export interface PremiumState {
   refreshSubscription: () => Promise<void>
   /** Opens the Premium window (plans, login, subscribe). Set by the app shell. */
   openPremium: () => void
+  /** Opens the same window with the sign-in on top (from Conta). */
+  openSignIn: () => void
 }
 
 export const PremiumContext = createContext<PremiumState | null>(null)

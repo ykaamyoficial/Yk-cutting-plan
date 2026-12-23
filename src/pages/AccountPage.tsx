@@ -103,7 +103,7 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
                 Entre com o Google ou com um código no e-mail, sem senha. Suas ordens deste aparelho continuam aqui quando você entra.
               </p>
               <div className="panel__actions">
-                <Button variant="primary" icon={<UserRound size={16} />} onClick={premium.openPremium}>
+                <Button variant="primary" icon={<UserRound size={16} />} onClick={premium.openSignIn}>
                   Entrar ou criar conta
                 </Button>
               </div>

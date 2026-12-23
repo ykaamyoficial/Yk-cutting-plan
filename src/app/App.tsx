@@ -27,17 +27,25 @@ import '../styles/print.css'
 
 function App() {
   const [isPremiumOpen, setIsPremiumOpen] = useState(false)
-  const openPremium = useCallback(() => setIsPremiumOpen(true), [])
+  const [signInFirst, setSignInFirst] = useState(false)
+  const openPremium = useCallback(() => {
+    setSignInFirst(false)
+    setIsPremiumOpen(true)
+  }, [])
+  const openSignIn = useCallback(() => {
+    setSignInFirst(true)
+    setIsPremiumOpen(true)
+  }, [])
 
   return (
     <SettingsProvider>
-      <PremiumProvider onOpenPremium={openPremium}>
+      <PremiumProvider onOpenPremium={openPremium} onOpenSignIn={openSignIn}>
         <MaterialsProvider>
           <LeftoversProvider>
             <AppContent />
           </LeftoversProvider>
         </MaterialsProvider>
-        <PremiumModal open={isPremiumOpen} onClose={() => setIsPremiumOpen(false)} />
+        <PremiumModal open={isPremiumOpen} signInFirst={signInFirst} onClose={() => setIsPremiumOpen(false)} />
       </PremiumProvider>
     </SettingsProvider>
   )

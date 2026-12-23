@@ -29,7 +29,7 @@ async function postWithSession(path: string, body: unknown): Promise<{ ok: boole
   }
 }
 
-export function PremiumProvider({ children, onOpenPremium }: { children: ReactNode; onOpenPremium: () => void }) {
+export function PremiumProvider({ children, onOpenPremium, onOpenSignIn }: { children: ReactNode; onOpenPremium: () => void; onOpenSignIn?: () => void }) {
   const [session, setSession] = useState<Session | null>(null)
   const [subscription, setSubscription] = useState<SubscriptionRecord | null>(null)
   const [loading, setLoading] = useState(isPremiumConfigured)
@@ -53,9 +53,9 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
     if (notice) {
       setAuthNotice(notice)
       window.history.replaceState(null, '', cleanAuthErrorFromUrl(window.location.href))
-      onOpenPremium()
+      ;(onOpenSignIn ?? onOpenPremium)()
     }
-  }, [onOpenPremium])
+  }, [onOpenPremium, onOpenSignIn])
 
   useEffect(() => {
     if (!isPremiumConfigured) return
@@ -168,8 +168,9 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
       },
       refreshSubscription,
       openPremium: onOpenPremium,
+      openSignIn: onOpenSignIn ?? onOpenPremium,
     }),
-    [loading, session, subscription, now, prices, pixPlans, providers, authNotice, refreshSubscription, onOpenPremium],
+    [loading, session, subscription, now, prices, pixPlans, providers, authNotice, refreshSubscription, onOpenPremium, onOpenSignIn],
   )
 
   return <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>

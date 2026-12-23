@@ -31,10 +31,12 @@ const PREMIUM_FEATURES = [
 
 interface PremiumModalProps {
   open: boolean
+  /** Opened from "Entrar ou criar conta": the sign-in comes before the plan lists. */
+  signInFirst?: boolean
   onClose: () => void
 }
 
-export function PremiumModal({ open, onClose }: PremiumModalProps) {
+export function PremiumModal({ open, signInFirst = false, onClose }: PremiumModalProps) {
   const premium = usePremium()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -64,6 +66,8 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
           </h2>
           <IconButton icon={<X size={18} />} label="Fechar" onClick={onClose} />
         </div>
+
+        {signInFirst && premium.configured && !premium.loading && !premium.email && <SignInPanel />}
 
         <div className="premium-plans">
           <div className="premium-plan">
@@ -100,7 +104,7 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
 
         {premium.configured && premium.loading && <p className="premium-modal__note">Carregando sua conta...</p>}
 
-        {premium.configured && !premium.loading && !premium.email && <SignInPanel />}
+        {!signInFirst && premium.configured && !premium.loading && !premium.email && <SignInPanel />}
 
         {premium.configured && !premium.loading && premium.email && !premium.isPremium && (
           <div className="premium-modal__account">

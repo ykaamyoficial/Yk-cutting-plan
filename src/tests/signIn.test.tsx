@@ -30,6 +30,7 @@ function fakePremium(overrides: Partial<PremiumState> = {}): PremiumState {
     cancelSubscription: vi.fn(async () => ({ error: null })),
     refreshSubscription: vi.fn(async () => undefined),
     openPremium: vi.fn(),
+    openSignIn: vi.fn(),
     ...overrides,
   }
 }

@@ -79,4 +79,4 @@ Auditoria (`bench/audit`: `gen.py` gera os pedidos com semente fixa, `check.py` 
 | 2 (semente 202, pedidos novos) | 137 (70,3%) | 135 (71,2%) | 564 | 564 |
 | 3 (semente 303, pedidos novos) | 123 (79,9%) | 123 (79,9%) | 444 | 444 |
 
-Chapas com corte interrompido na rodada 1: de 20 para 4 (em 104). Todos os planos passaram na conferência independente; a prateleira simples nunca ganhou do motor. Na rodada 2, o motor do servidor do Almox+ (OR-Tools, 10 s) usou 702 entre chapas e barras, o motor novo 699. Barras b101-05 e b101-09 ficam 1 acima do limite também no OR-Tools com 120 s.
+Chapas com corte interrompido na rodada 1: de 20 para 4 (em 104). Todos os planos passaram na conferência independente; a prateleira simples nunca ganhou do motor. Contra o motor do servidor do Almox+ (OR-Tools, 10 s), entre chapas e barras: rodada 1 empate (776), rodada 2 702 contra 699 do motor novo, rodada 3 empate (567); em nenhum pedido o Almox+ usou menos. Barras b101-05 e b101-09 ficam 1 acima do limite também no OR-Tools com 120 s.

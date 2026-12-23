@@ -85,7 +85,7 @@ function SheetItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemo
         error={errors?.quantityError}
         onEnter={onEnterOnLastField}
       />
-      <IconButton icon={<Trash2 size={16} />} label="Remover medida" variant="danger" onClick={onRemoveItem} />
+      <IconButton icon={<Trash2 size={18} />} label="Remover medida" variant="danger" onClick={onRemoveItem} />
       {errors?.fitError && <p className="item-row__fit-error">{errors.fitError}</p>}
     </motion.div>
   )
@@ -105,9 +105,13 @@ export function SheetItemsTable({
     <div className="items-table">
       {items.length > 0 && (
         <div className="items-table__header items-table__header--sheet">
-          <span>Largura</span>
-          <span>Comprimento</span>
-          <span>Quantidade</span>
+          <span>
+            Largura <small>mm</small>
+          </span>
+          <span>
+            Compr. <small>mm</small>
+          </span>
+          <span>Qtd.</span>
           <span aria-hidden="true"></span>
         </div>
       )}

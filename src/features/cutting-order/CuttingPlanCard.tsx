@@ -1,6 +1,6 @@
 import { Calculator, ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { forwardRef, useState, type ReactNode } from 'react'
+import { forwardRef, useRef, useState, type ReactNode } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -76,6 +76,7 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
   const [isCalculating, setIsCalculating] = useState(false)
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
   const [autoFocusItemId, setAutoFocusItemId] = useState<string | null>(null)
+  const resultRef = useRef<HTMLDivElement>(null)
 
   const measureCount = plan.items.filter((item) => item.lengthMm !== null || item.quantity !== null).length
 
@@ -83,7 +84,10 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
     if (isCalculating) return
     setIsCalculating(true)
     // The optimizer runs in a Web Worker, so the page keeps responding while it searches.
-    void Promise.resolve(onCalculate()).finally(() => setIsCalculating(false))
+    void Promise.resolve(onCalculate()).finally(() => {
+      setIsCalculating(false)
+      window.setTimeout(() => resultRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 60)
+    })
   }
 
   function handleRequestRemove() {
@@ -112,15 +116,15 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
             <span className="plan-card__badge">Plano {planNumber}</span>
             <span className="plan-card__title">{plan.materialName || 'Novo plano de corte'}</span>
           </div>
-          <span className="plan-card__subtitle">
-            {measureCount > 0
-              ? `${measureCount} ${measureCount === 1 ? 'medida adicionada' : 'medidas adicionadas'}`
-              : 'Nenhuma medida adicionada'}
+          <span className="plan-card__meta">
+            <StatusChip status={plan.calculationStatus} />
+            <span className="plan-card__subtitle">
+              {measureCount > 0 ? `${measureCount} ${measureCount === 1 ? 'medida' : 'medidas'}` : 'Nenhuma medida'}
+            </span>
           </span>
         </button>
 
         <div className="plan-card__header-actions">
-          <StatusChip status={plan.calculationStatus} />
           <motion.button
             type="button"
             className="plan-card__chevron"
@@ -216,7 +220,7 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
                 {validation.planError && planHasData(plan) && <Alert tone="warning">{validation.planError}</Alert>}
               </div>
 
-              <div className="plan-card__actions">
+              <div className="plan-card__actions plan-card__actions--sticky">
                 <Button
                   variant="primary"
                   onClick={handleCalculateClick}
@@ -238,6 +242,7 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
                 </Alert>
               )}
 
+              <div ref={resultRef} className="plan-card__result-anchor" />
               {plan.calculationStatus === 'calculated' && plan.result && (
                 <CuttingPlanResult materialName={plan.materialName} result={plan.result} />
               )}

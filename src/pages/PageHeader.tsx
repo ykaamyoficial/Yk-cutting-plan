@@ -1,8 +1,16 @@
 import type { ReactNode } from 'react'
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+interface PageHeaderProps {
+  title: string
+  subtitle?: string
+  actions?: ReactNode
+  /** Keeps the title and the actions on one line on a phone too. */
+  inline?: boolean
+}
+
+export function PageHeader({ title, subtitle, actions, inline = false }: PageHeaderProps) {
   return (
-    <header className="page-header">
+    <header className={inline ? 'page-header page-header--inline' : 'page-header'}>
       <div>
         <h1 className="page-header__title">{title}</h1>
         {subtitle && <p className="page-header__subtitle">{subtitle}</p>}

@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight, FileText, Maximize2 } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui/Button'
+import { IconButton } from '../../components/ui/IconButton'
 import type { OptimizedSheetLayout, OptimizeSheetCutOutput } from '../../domain/sheet-cutting/types'
 import { formatMm } from '../../shared/formatters/formatMm'
 import { formatAreaM2, formatPercentage } from '../../shared/formatters/formatArea'
 import { buildColorMapByKey } from '../../shared/pieceColors'
+import { SheetFullscreen } from './SheetFullscreen'
 import { SheetLayoutView } from './SheetLayoutView'
 
 interface SheetCuttingResultProps {
@@ -12,6 +15,8 @@ interface SheetCuttingResultProps {
   sheetWidthMm: number
   sheetHeightMm: number
   kerfMm?: number | null
+  /** Opens the printed report of the whole order. */
+  onOpenReport?: () => void
 }
 
 export interface LayoutGroup {
@@ -20,7 +25,6 @@ export interface LayoutGroup {
   layout: OptimizedSheetLayout
 }
 
-const INITIAL_VISIBLE_GROUPS = 10
 const MAX_TOTAL_ANIMATION_DELAY_SECONDS = 0.5
 
 function layoutSignature(layout: OptimizedSheetLayout): string {
@@ -91,52 +95,130 @@ export function SheetCardHeader({
   )
 }
 
-export function SheetCuttingResult({ materialName, result, sheetWidthMm, sheetHeightMm, kerfMm }: SheetCuttingResultProps) {
-  const [visibleGroupCount, setVisibleGroupCount] = useState(INITIAL_VISIBLE_GROUPS)
-
+export function SheetCuttingResult({
+  materialName,
+  result,
+  sheetWidthMm,
+  sheetHeightMm,
+  kerfMm,
+  onOpenReport,
+}: SheetCuttingResultProps) {
   const colorMap = useMemo(() => buildColorMapByKey(result.items, (item) => item.itemId), [result.items])
   const groups = useMemo(() => groupIdenticalLayouts(result.sheets), [result.sheets])
-  const visibleGroups = groups.slice(0, visibleGroupCount)
-  const remainingGroups = groups.length - visibleGroups.length
   const delayStep = groups.length > 0 ? Math.min(0.04, MAX_TOTAL_ANIMATION_DELAY_SECONDS / groups.length) : 0
+  const [current, setCurrent] = useState(0)
+  const [fullscreen, setFullscreen] = useState<number | null>(null)
+  const stripRef = useRef<HTMLDivElement>(null)
+
+  /** Scrolls the sheet strip to a drawing (on a phone the drawings sit side by side, one per screen). */
+  function goTo(index: number) {
+    const next = Math.max(0, Math.min(groups.length - 1, index))
+    setCurrent(next)
+    const strip = stripRef.current
+    const item = strip?.children[next] as HTMLElement | undefined
+    if (strip && item && strip.scrollWidth > strip.clientWidth) strip.scrollTo?.({ left: item.offsetLeft - strip.offsetLeft, behavior: 'smooth' })
+  }
+
+  function handleStripScroll() {
+    const strip = stripRef.current
+    if (!strip || strip.clientWidth === 0) return
+    const index = Math.round(strip.scrollLeft / strip.clientWidth)
+    if (index !== current && index >= 0 && index < groups.length) setCurrent(index)
+  }
+
+  const group = groups[current]
+  const sheetLabel = (g: LayoutGroup) => (g.startSheet === g.endSheet ? `Chapa ${g.startSheet}` : `Chapas ${g.startSheet} a ${g.endSheet}`)
 
   return (
     <div className="plan-result">
-      <p className="plan-result__title">{materialName || 'Material sem nome'}</p>
-
-      <div className="result-summary">
-        <div className="result-summary__stat result-summary__stat--primary">
-          <span className="result-number">{result.requiredSheetCount}</span>
-          <span className="result-summary__label">Chapas inteiras necessárias</span>
-        </div>
-        <div className="result-summary__stat">
-          <span className="result-summary__value">
-            {formatMm(sheetWidthMm)} × {formatMm(sheetHeightMm)}
+      <div className="result-hero">
+        <div className="result-hero__main">
+          <span className="result-number" data-role="result-count">
+            {result.requiredSheetCount}
           </span>
-          <span className="result-summary__label">Tamanho da chapa</span>
+          <span className="result-hero__what">
+            {result.requiredSheetCount === 1 ? 'chapa inteira' : 'chapas inteiras'}
+            <small>
+              {materialName || 'Material sem nome'} · {sheetWidthMm} × {sheetHeightMm} mm
+            </small>
+          </span>
         </div>
-        <div className="result-summary__stat">
-          <span className="result-summary__value">{result.requestedPieceCount}</span>
-          <span className="result-summary__label">Peças solicitadas</span>
+        <div className="result-hero__stats">
+          <span>
+            <strong>{formatPercentage(result.utilizationPercentage)}</strong> aproveitado
+          </span>
+          <span>
+            <strong>{result.requestedPieceCount}</strong> peças
+          </span>
+        </div>
+        {result.utilizationPercentage < 100 && (
+          <p className="plan-result__note">
+            {result.optimizationStatus === 'proven_minimum'
+              ? 'Este é o menor número de chapas possível para estas peças.'
+              : 'Melhor plano encontrado dentro do tempo de cálculo.'}
+          </p>
+        )}
+        <div className="result-hero__actions">
+          {onOpenReport && (
+            <Button variant="primary" icon={<FileText size={18} />} onClick={onOpenReport}>
+              Relatório
+            </Button>
+          )}
+          <Button variant="secondary" icon={<Maximize2 size={18} />} onClick={() => setFullscreen(current)}>
+            Tela cheia
+          </Button>
         </div>
       </div>
 
-      {result.utilizationPercentage < 100 && (
-        <p className="plan-result__note">
-          {result.optimizationStatus === 'proven_minimum'
-            ? 'Este é o menor número de chapas possível para estas peças.'
-            : 'Melhor plano encontrado dentro do tempo de cálculo.'}
-        </p>
-      )}
+      <div className="sheet-nav" aria-label="Navegar entre as chapas">
+        <IconButton icon={<ChevronLeft size={22} />} label="Chapa anterior" onClick={() => goTo(current - 1)} disabled={current === 0} />
+        <div className="sheet-nav__label">
+          <strong>{group ? sheetLabel(group) : ''}</strong>
+          <span>
+            {result.requiredSheetCount} {result.requiredSheetCount === 1 ? 'chapa' : 'chapas'}
+            {groups.length > 1 ? ` · desenho ${current + 1} de ${groups.length}` : ''}
+          </span>
+        </div>
+        <IconButton
+          icon={<ChevronRight size={22} />}
+          label="Próxima chapa"
+          onClick={() => goTo(current + 1)}
+          disabled={current >= groups.length - 1}
+        />
+      </div>
 
-      <div className="plan-section">
-        <p className="plan-section__title">Medidas do plano</p>
+      <div className="sheet-strip" ref={stripRef} onScroll={handleStripScroll}>
+        {groups.map((g, index) => (
+          <div className="sheet-layout-card sheet-strip__item" key={g.startSheet}>
+            <SheetCardHeader group={g} sheetWidthMm={sheetWidthMm} sheetHeightMm={sheetHeightMm} />
+            {g.startSheet !== g.endSheet && (
+              <p className="sheet-layout-card__note">Todas essas chapas seguem exatamente esta mesma distribuição.</p>
+            )}
+            <div className="sheet-layout-card__drawing" onClick={() => setFullscreen(index)}>
+              <SheetLayoutView
+                sheetWidthMm={sheetWidthMm}
+                sheetHeightMm={sheetHeightMm}
+                placements={g.layout.placements}
+                colorMap={colorMap}
+                ariaLabel={`Desenho da ${sheetLabel(g).toLowerCase()}. Toque para abrir em tela cheia.`}
+                edgeMarginMm={result.edgeMarginMm ?? 0}
+                delaySeconds={index * delayStep}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <SheetLegend kerfMm={kerfMm} edgeMarginMm={result.edgeMarginMm} />
+
+      <details className="result-details">
+        <summary>Medidas e áreas do plano</summary>
         <div className="sheet-item-summary">
           <div className="sheet-item-summary__header">
             <span aria-hidden="true"></span>
             <span>Medida</span>
-            <span>Solicitadas</span>
-            <span>Distribuídas</span>
+            <span>Pedidas</span>
+            <span>No plano</span>
           </div>
           {result.items.map((item) => (
             <div className="sheet-item-summary__row" key={item.itemId}>
@@ -149,51 +231,37 @@ export function SheetCuttingResult({ materialName, result, sheetWidthMm, sheetHe
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="plan-section">
-        <p className="plan-section__title">Área e aproveitamento</p>
         <div className="area-grid">
           <div className="area-grid__item">
-            <span className="area-grid__label">Área total das peças</span>
+            <span className="area-grid__label">Área das peças</span>
             <span className="area-grid__value">{formatAreaM2(result.totalPieceAreaM2)}</span>
           </div>
           <div className="area-grid__item">
-            <span className="area-grid__label">Área total das chapas utilizadas</span>
+            <span className="area-grid__label">Área das chapas</span>
             <span className="area-grid__value">{formatAreaM2(result.totalSheetAreaM2)}</span>
           </div>
           <div className="area-grid__item">
-            <span className="area-grid__label">Aproveitamento da área</span>
+            <span className="area-grid__label">Aproveitamento</span>
             <span className="area-grid__value">{formatPercentage(result.utilizationPercentage)}</span>
           </div>
         </div>
-      </div>
+      </details>
 
-      <div className="plan-result__bars">
-        <SheetLegend kerfMm={kerfMm} edgeMarginMm={result.edgeMarginMm} />
-        {visibleGroups.map((group, index) => (
-          <div className="sheet-layout-card" key={group.startSheet}>
-            <SheetCardHeader group={group} sheetWidthMm={sheetWidthMm} sheetHeightMm={sheetHeightMm} />
-            {group.startSheet !== group.endSheet && (
-              <p className="sheet-layout-card__note">Todas essas chapas seguem exatamente esta mesma distribuição.</p>
-            )}
-            <SheetLayoutView
-              sheetWidthMm={sheetWidthMm}
-              sheetHeightMm={sheetHeightMm}
-              placements={group.layout.placements}
-              colorMap={colorMap}
-              ariaLabel={`Desenho da chapa ${group.startSheet}`}
-              edgeMarginMm={result.edgeMarginMm ?? 0}
-              delaySeconds={index * delayStep}
-            />
-          </div>
-        ))}
-      </div>
-
-      {remainingGroups > 0 && (
-        <Button variant="secondary" onClick={() => setVisibleGroupCount((count) => count + INITIAL_VISIBLE_GROUPS)}>
-          Mostrar mais chapas ({remainingGroups} restantes)
-        </Button>
+      {fullscreen !== null && (
+        <SheetFullscreen
+          groups={groups}
+          index={fullscreen}
+          onIndexChange={(index) => {
+            setFullscreen(index)
+            goTo(index)
+          }}
+          onClose={() => setFullscreen(null)}
+          sheetWidthMm={sheetWidthMm}
+          sheetHeightMm={sheetHeightMm}
+          colorMap={colorMap}
+          edgeMarginMm={result.edgeMarginMm ?? 0}
+          sheetLabel={sheetLabel}
+        />
       )}
     </div>
   )

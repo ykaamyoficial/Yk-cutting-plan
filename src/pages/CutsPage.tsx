@@ -89,13 +89,9 @@ export function CutsPage({
     <>
       <PageHeader
         title="Cortes"
-        subtitle="Monte o plano, calcule e veja o desenho de cada corte."
+        inline
         actions={
-          hasCalculatedPlan ? (
-            <Button variant="primary" icon={<FileText size={18} />} onClick={() => setIsReportOpen(true)}>
-              Gerar relatório
-            </Button>
-          ) : undefined
+          <SegmentedControl value={planType} options={PLAN_TYPE_OPTIONS} onChange={onPlanTypeChange} ariaLabel="Tipo de corte" />
         }
       />
 
@@ -109,10 +105,6 @@ export function CutsPage({
         onSaveOrder={onSaveOrder}
         savedMessage={savedMessage}
       />
-
-      <div className="plan-type-switcher">
-        <SegmentedControl value={planType} options={PLAN_TYPE_OPTIONS} onChange={onPlanTypeChange} ariaLabel="Tipo de corte" />
-      </div>
 
       <main className="plan-list">
         {planType === 'linear' &&
@@ -180,6 +172,7 @@ export function CutsPage({
               onCalculate={() => sheet.calculatePlan(plan.id)}
               onRemovePlan={() => sheet.removePlan(plan.id)}
               onPasteMeasures={() => requirePremium(() => setPastePlanId(plan.id))}
+              onOpenReport={() => setIsReportOpen(true)}
               materialSlot={
                 <MaterialPicker
                   kind="sheet"
@@ -211,7 +204,8 @@ export function CutsPage({
 
         <div className="app-actions">
           <Button
-            variant="secondary"
+            variant={hasCalculatedPlan ? 'primary' : 'secondary'}
+            icon={<FileText size={18} />}
             disabled={!hasCalculatedPlan}
             onClick={() => setIsReportOpen(true)}
             title={!hasCalculatedPlan ? 'Calcule ao menos um plano para gerar o relatório.' : undefined}

@@ -60,7 +60,7 @@
 }
 
 .btn--secondary:hover:not(:disabled) {
-  background: rgba(0, 122, 255, 0.18);
+  background: var(--accent-soft);
 }
 
 .btn--ghost {
@@ -308,7 +308,9 @@
 /* Plan card */
 
 .plan-card {
+  /* clip, not hidden: hidden would stop the Calcular bar from staying in view. */
   overflow: hidden;
+  overflow: clip;
   transition: box-shadow var(--duration-normal) var(--ease-standard);
 }
 
@@ -395,6 +397,7 @@
 
 .plan-card__body-wrapper {
   overflow: hidden;
+  overflow: clip;
 }
 
 .plan-card__body {
@@ -493,17 +496,38 @@
 }
 
 @media (max-width: 640px) {
-  .items-table__header--sheet {
-    display: none;
+  /* One line per measure on a phone: width, length, quantity and the remove button. */
+  .items-table__header--sheet,
+  .item-row--sheet {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 62px 40px;
+    gap: 6px;
   }
   .item-row--sheet {
-    grid-template-columns: 1fr 1fr;
+    padding: 6px;
+    align-items: center;
+  }
+  .item-row--sheet .form-control-unit {
+    display: none;
+  }
+  .item-row--sheet .form-control-wrapper--unit .form-control {
+    padding-right: 10px;
+  }
+  .item-row--sheet .form-control {
+    padding-left: 10px;
+    padding-right: 10px;
+    text-align: center;
   }
   .item-row--sheet .icon-button {
-    grid-column: 1 / -1;
-    justify-self: end;
-    margin-top: -4px;
+    grid-column: auto;
+    justify-self: center;
+    margin-top: 0;
   }
+}
+
+.items-table__header small {
+  font-weight: 500;
+  color: var(--text-tertiary);
+  opacity: 0.8;
 }
 
 .item-row__fit-error {
@@ -627,8 +651,21 @@
 }
 
 @media (max-width: 640px) {
+  /* Three numbers side by side, so the bars come into view sooner. */
   .result-summary {
-    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .result-summary__stat {
+    padding: 12px;
+  }
+  .result-summary__value {
+    font-size: 17px;
+  }
+  .result-summary .result-number {
+    font-size: 34px;
+  }
+  .result-summary__label {
+    font-size: 12px;
   }
 }
 
@@ -1417,4 +1454,437 @@
 .material-picker__message {
   font-size: 12px;
   color: var(--text-tertiary);
+}
+
+/* ——— Redesign: compact order bar, folded sheet setup, sticky calculate, result at a glance ——— */
+
+.order-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.order-bar__field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-bar__label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.order-bar .icon-button,
+.sheet-nav .icon-button {
+  width: 50px;
+  height: 50px;
+  border: 1px solid var(--border-soft);
+  background: var(--background-secondary);
+  border-radius: var(--radius-medium);
+}
+
+.order-bar__status {
+  font-size: 13px;
+  color: var(--success);
+  margin: 6px 2px 0;
+}
+
+@media (max-width: 420px) {
+  .order-bar__save {
+    padding: 0 14px;
+  }
+}
+
+.plan-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.setup-summary__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.setup-summary__text strong {
+  font-size: 16px;
+}
+
+.setup-summary__text .setup-summary__value {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.setup-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--background-secondary);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-medium);
+  cursor: pointer;
+}
+
+.setup-summary:hover {
+  border-color: var(--border-strong);
+}
+
+.setup-summary__label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.setup-summary__value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.setup-summary__edit {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-primary);
+}
+
+.plan-card__actions--sticky {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  padding: 8px;
+  margin: 0 -8px;
+  border-radius: var(--radius-large);
+  background: var(--background-elevated);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.plan-card__actions--sticky .btn {
+  flex: 1;
+  min-height: 54px;
+  font-size: 17px;
+}
+
+@media (max-width: 720px) {
+  .plan-card__actions--sticky {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+.plan-card__result-anchor {
+  scroll-margin-top: 70px;
+}
+
+.result-hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 16px;
+  border-radius: var(--radius-large);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 30%, transparent);
+}
+
+.result-hero__main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.result-hero .result-number {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 1;
+}
+
+.result-hero__what {
+  display: flex;
+  flex-direction: column;
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.result-hero__what small {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.result-hero__stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-hero__stats strong {
+  font-size: 18px;
+  color: var(--text-primary);
+}
+
+.result-hero .plan-result__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 560px) {
+  .result-hero {
+    grid-template-columns: 1fr;
+  }
+  .result-hero__stats {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .result-hero {
+    padding: 12px;
+  }
+  .result-hero .result-number {
+    font-size: 48px;
+  }
+}
+
+.result-hero__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+
+.result-hero__actions .btn {
+  flex: 1;
+}
+
+.sheet-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sheet-nav__label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-nav__label strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.sheet-nav__label span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.sheet-nav .icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Desktop: sheets in a grid. Phone: one sheet per screen, swiped sideways. */
+.sheet-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 721px) {
+  .sheet-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .sheet-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    margin: 0 -4px;
+    padding: 0 4px 4px;
+    scrollbar-width: none;
+  }
+  .sheet-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .sheet-strip__item {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+  }
+}
+
+.sheet-layout-card__drawing {
+  cursor: zoom-in;
+}
+
+.result-details {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-medium);
+  padding: 0 14px;
+}
+
+.result-details > summary {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.result-details > summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 20px;
+  color: var(--text-tertiary);
+}
+
+.result-details[open] > summary::after {
+  content: '−';
+}
+
+.result-details[open] {
+  padding-bottom: 14px;
+}
+
+.result-details .area-grid {
+  margin-top: 12px;
+}
+
+/* Full-screen sheet for the bench */
+.sheet-full {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-primary);
+  color: var(--text-primary);
+}
+
+.sheet-full__bar,
+.sheet-full__nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+
+.sheet-full__nav {
+  padding-top: 10px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-full__title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sheet-full__title strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.sheet-full__title span {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.sheet-full__close,
+.sheet-full__nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 650;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--background-secondary);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-medium);
+  cursor: pointer;
+}
+
+.sheet-full__nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sheet-full__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  overflow: auto;
+  touch-action: pan-y pinch-zoom;
+}
+
+.sheet-full__body svg {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+}
+
+@media print {
+  .sheet-nav,
+  .result-hero__actions,
+  .plan-card__actions--sticky,
+  .sheet-full {
+    display: none !important;
+  }
+}
+
+@media (min-width: 641px) {
+  .items-table {
+    max-width: 760px;
+  }
+  .items-table__header small {
+    display: none;
+  }
 }

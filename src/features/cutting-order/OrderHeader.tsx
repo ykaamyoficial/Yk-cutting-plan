@@ -2,6 +2,7 @@ import { FilePlus2, Save } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { IconButton } from '../../components/ui/IconButton'
 
 interface OrderHeaderProps {
   orderName: string
@@ -17,37 +18,31 @@ export function OrderHeader({ orderName, onOrderNameChange, onStartNewOrder, onS
 
   return (
     <>
-      <div className="card order-card">
-        <div className="order-card__header">
-          <p className="order-card__eyebrow">Ordem de corte</p>
-          <div className="order-card__buttons">
-            {onSaveOrder && (
-              <Button variant="secondary" icon={<Save size={16} />} onClick={onSaveOrder}>
-                Salvar ordem
-              </Button>
-            )}
-            <Button variant="secondary" icon={<FilePlus2 size={16} />} onClick={() => setConfirmNewOpen(true)}>
-              Nova ordem
-            </Button>
-          </div>
-        </div>
-        <label className="field" htmlFor="order-name">
-          <span className="field__label">Nome da ordem</span>
-          <div className="form-control-wrapper">
-            <input
-              id="order-name"
-              type="text"
-              className="form-control"
-              placeholder="Ex.: Estrutura Torre 01"
-              value={orderName}
-              onChange={(event) => onOrderNameChange(event.target.value)}
-            />
-          </div>
+      <div className="order-bar">
+        <label className="order-bar__field" htmlFor="order-name">
+          <span className="order-bar__label">Ordem</span>
+          <input
+            id="order-name"
+            aria-label="Nome da ordem"
+            type="text"
+            className="form-control"
+            placeholder="Nome da ordem, ex.: Armário Silva"
+            value={orderName}
+            onChange={(event) => onOrderNameChange(event.target.value)}
+          />
         </label>
-        <p className="order-card__hint" role="status">
-          {savedMessage ?? 'Seu trabalho fica salvo neste navegador automaticamente. Use "Salvar ordem" para guardar uma cópia em Ordens.'}
-        </p>
+        {onSaveOrder && (
+          <Button variant="secondary" icon={<Save size={18} />} onClick={onSaveOrder} className="order-bar__save" aria-label="Salvar ordem">
+            Salvar
+          </Button>
+        )}
+        <IconButton icon={<FilePlus2 size={18} />} label="Nova ordem" onClick={() => setConfirmNewOpen(true)} className="order-bar__new" />
       </div>
+      {savedMessage && (
+        <p className="order-bar__status" role="status">
+          {savedMessage}
+        </p>
+      )}
 
       <ConfirmDialog
         open={confirmNewOpen}

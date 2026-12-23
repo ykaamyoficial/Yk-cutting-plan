@@ -1,10 +1,9 @@
-import { Calculator, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { forwardRef, useState, type ReactNode } from 'react'
+import { forwardRef, useRef, useState, type ReactNode } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
-import { EmptyState } from '../../components/ui/EmptyState'
 import { Menu } from '../../components/ui/Menu'
 import { NumberField } from '../../components/ui/NumberField'
 import { QuickValues } from '../../components/ui/QuickValues'
@@ -36,6 +35,8 @@ interface SheetCuttingPlanCardProps {
   /** Premium extras rendered under the material name (saved materials). */
   materialSlot?: ReactNode
   onPasteMeasures?: () => void
+  /** Opens the printed report of the whole order. */
+  onOpenReport?: () => void
 }
 
 const SHEET_SIZE_SUGGESTIONS = [
@@ -78,6 +79,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
     onRemovePlan,
     materialSlot,
     onPasteMeasures,
+    onOpenReport,
   },
   ref,
 ) {
@@ -86,6 +88,11 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
   const [isCalculating, setIsCalculating] = useState(false)
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
   const [autoFocusItemId, setAutoFocusItemId] = useState<string | null>(null)
+  const resultRef = useRef<HTMLDivElement>(null)
+  // The sheet setup folds into one line once it is filled in, so the pieces come first.
+  const setupComplete = plan.sheetWidthMm !== null && plan.sheetLengthMm !== null && plan.kerfMm !== null
+  const [setupOpen, setSetupOpen] = useState(!setupComplete)
+  const showSetup = setupOpen || !setupComplete || Boolean(validation.sheetWidthError || validation.sheetLengthError || validation.kerfError || validation.edgeMarginError)
 
   const measureCount = plan.items.filter(
     (item) => item.widthMm !== null || item.lengthMm !== null || item.quantity !== null,
@@ -95,7 +102,11 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
     if (isCalculating) return
     setIsCalculating(true)
     // The optimizer runs in a Web Worker, so the page keeps responding while it searches.
-    void Promise.resolve(onCalculate()).finally(() => setIsCalculating(false))
+    void Promise.resolve(onCalculate()).finally(() => {
+      setIsCalculating(false)
+      // Bring the answer into view instead of leaving it below the form.
+      window.setTimeout(() => resultRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 60)
+    })
   }
 
   function handleRequestRemove() {
@@ -119,15 +130,15 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
             <span className="plan-card__badge">Plano {planNumber}</span>
             <span className="plan-card__title">{plan.materialName || 'Novo plano de chapa'}</span>
           </div>
-          <span className="plan-card__subtitle">
-            {measureCount > 0
-              ? `${measureCount} ${measureCount === 1 ? 'medida adicionada' : 'medidas adicionadas'}`
-              : 'Nenhuma medida adicionada'}
+          <span className="plan-card__meta">
+            <StatusChip status={plan.calculationStatus} />
+            <span className="plan-card__subtitle">
+              {measureCount > 0 ? `${measureCount} ${measureCount === 1 ? 'medida' : 'medidas'}` : 'Nenhuma medida'}
+            </span>
           </span>
         </button>
 
         <div className="plan-card__header-actions">
-          <StatusChip status={plan.calculationStatus} />
           <motion.button
             type="button"
             className="plan-card__chevron"
@@ -155,23 +166,36 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
             transition={{ duration: DURATION_NORMAL, ease: EASE_EMPHASIZED }}
           >
             <div className="plan-card__body">
+              {!showSetup ? (
+                <button type="button" className="setup-summary" onClick={() => setSetupOpen(true)} aria-expanded={false}>
+                  <span className="setup-summary__text">
+                    <strong>{plan.materialName || 'Material sem nome'}</strong>
+                    <span className="setup-summary__value">
+                      Chapa {plan.sheetWidthMm} × {plan.sheetLengthMm} mm · corte {plan.kerfMm} mm
+                      {plan.edgeMarginMm ? ` · margem ${plan.edgeMarginMm} mm` : ''}
+                      {plan.allowRotation ? ' · peças podem girar' : ' · peças não giram'}
+                    </span>
+                  </span>
+                  <span className="setup-summary__edit">Alterar</span>
+                </button>
+              ) : (
+                <>
               <div className="plan-section">
-                <p className="plan-section__title">Material</p>
-                <div className="field">
-                  <div className="form-control-wrapper">
-                    <input
-                      type="text"
-                      className="form-control"
-                      placeholder="Ex.: Chapa galvanizada 3 mm"
-                      value={plan.materialName}
-                      data-role="material-input"
-                      onChange={(event) => onUpdateMaterial(event.target.value)}
-                    />
+                  <p className="plan-section__title">Material</p>
+                  <div className="field">
+                    <div className="form-control-wrapper">
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="Ex.: Chapa galvanizada 3 mm"
+                        value={plan.materialName}
+                        data-role="material-input"
+                        onChange={(event) => onUpdateMaterial(event.target.value)}
+                      />
+                    </div>
+                    {materialSlot}
                   </div>
-                  {materialSlot}
                 </div>
-              </div>
-
               <div className="plan-section">
                 <p className="plan-section__title">Tamanho da chapa inteira</p>
                 <SheetDimensionsFields
@@ -220,6 +244,8 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                   label="Permitir girar as peças em 90°"
                 />
               </div>
+                </>
+              )}
 
               <div className="plan-section">
                 <p className="plan-section__title">Medidas das peças</p>
@@ -236,7 +262,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                 {validation.planError && planHasData(plan) && <Alert tone="warning">{validation.planError}</Alert>}
               </div>
 
-              <div className="plan-card__actions">
+              <div className="plan-card__actions plan-card__actions--sticky">
                 <Button
                   variant="primary"
                   onClick={handleCalculateClick}
@@ -258,8 +284,10 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                 </Alert>
               )}
 
+              <div ref={resultRef} className="plan-card__result-anchor" />
               {plan.calculationStatus === 'calculated' && plan.result && plan.sheetWidthMm && plan.sheetLengthMm && (
                 <SheetCuttingResult
+                  onOpenReport={onOpenReport}
                   materialName={plan.materialName}
                   result={plan.result}
                   sheetWidthMm={plan.sheetWidthMm}
@@ -268,13 +296,6 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                 />
               )}
 
-              {plan.calculationStatus === 'not_calculated' && (
-                <EmptyState
-                  icon={<Calculator size={20} />}
-                  title="O plano ainda não foi calculado."
-                  description='Informe as medidas e clique em "Calcular plano de chapa".'
-                />
-              )}
             </div>
           </motion.div>
         )}

@@ -4,6 +4,8 @@
  * domain/cutting/engine.ts is shared, for strips of sheets), and this module imports
  * nothing else from domain/cutting.
  */
+import type { PieceEdges } from './edgeBanding'
+
 export type CalculationStatus = 'not_calculated' | 'calculated' | 'changed' | 'error'
 
 export interface SheetCuttingOrder {
@@ -16,6 +18,10 @@ export interface SheetCuttingItem {
   id: string
   /** Optional name, like "lateral" or "porta". Missing in older orders. */
   name?: string
+  /** Sides that get edge tape. Missing: none. */
+  edges?: PieceEdges
+  /** True when the grain must follow the length: the piece never turns. */
+  grain?: boolean
   widthMm: number | null
   lengthMm: number | null
   quantity: number | null
@@ -32,6 +38,10 @@ export interface SheetCuttingPlan {
   allowRotation: boolean
   /** Other sheet sizes for this plan: more new sizes, and leftovers to use first. Missing in older orders. */
   extraStocks?: SheetPlanStock[]
+  /** Edge tape thickness in mm (e.g. 0.45, 1 or 2). Missing: not set. */
+  edgeTapeMm?: number | null
+  /** Cut the pieces smaller by the tape, so they end at the typed size. */
+  discountEdgeTape?: boolean
   items: SheetCuttingItem[]
   result: SheetCuttingResult | null
   calculationStatus: CalculationStatus
@@ -60,6 +70,11 @@ export interface SheetCutItem {
   id: string
   /** Optional piece name, carried to the result. */
   name?: string
+  /** Edge tape and the finished size (before the tape was taken off), carried to the result. */
+  edges?: PieceEdges
+  finishedWidthMm?: number
+  finishedHeightMm?: number
+  grain?: boolean
   widthMm: number
   heightMm: number
   quantity: number
@@ -115,6 +130,10 @@ export interface OptimizedSheetLayout {
 export interface SheetItemSummary {
   itemId: string
   name?: string
+  edges?: PieceEdges
+  finishedWidthMm?: number
+  finishedHeightMm?: number
+  grain?: boolean
   widthMm: number
   heightMm: number
   requestedQuantity: number

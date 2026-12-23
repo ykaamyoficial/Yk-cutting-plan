@@ -177,6 +177,8 @@ export function CutsPage({
               onOpenReport={() => setIsReportOpen(true)}
               onUpdateExtraStocks={(stocks) => sheet.setExtraStocks(plan.id, stocks)}
               onLeftoversApplied={() => sheet.markLeftoversApplied(plan.id)}
+              onUpdateEdgeTape={(value) => sheet.setEdgeTape(plan.id, value)}
+              onUpdateDiscountEdgeTape={(value) => sheet.setDiscountEdgeTape(plan.id, value)}
               materialSlot={
                 <MaterialPicker
                   kind="sheet"

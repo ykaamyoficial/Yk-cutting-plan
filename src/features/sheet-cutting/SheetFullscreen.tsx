@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import type { PieceEdges } from '../../domain/sheet-cutting/edgeBanding'
 import { formatAreaM2, formatPercentage } from '../../shared/formatters/formatArea'
 import type { LayoutGroup } from './SheetCuttingResult'
 import { SheetLayoutView } from './SheetLayoutView'
@@ -14,6 +15,7 @@ interface SheetFullscreenProps {
   sheetHeightMm: number
   colorMap: Map<string, string>
   names?: ReadonlyMap<string, string>
+  edges?: ReadonlyMap<string, PieceEdges>
   edgeMarginMm: number
   sheetLabel: (group: LayoutGroup) => string
 }
@@ -32,6 +34,7 @@ export function SheetFullscreen({
   sheetHeightMm,
   colorMap,
   names,
+  edges,
   edgeMarginMm,
   sheetLabel,
 }: SheetFullscreenProps) {
@@ -100,6 +103,7 @@ export function SheetFullscreen({
           edgeMarginMm={edgeMarginMm}
           animate={false}
           names={names}
+          edges={edges}
         />
       </div>
       <footer className="sheet-full__nav">

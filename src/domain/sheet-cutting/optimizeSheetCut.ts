@@ -61,6 +61,9 @@ function buildOutput(
     itemSummaries.set(item.id, {
       itemId: item.id,
       ...(item.name ? { name: item.name } : {}),
+      ...(item.edges ? { edges: item.edges } : {}),
+      ...(item.finishedWidthMm !== undefined ? { finishedWidthMm: item.finishedWidthMm, finishedHeightMm: item.finishedHeightMm } : {}),
+      ...(item.grain ? { grain: true } : {}),
       widthMm: item.widthMm,
       heightMm: item.heightMm,
       requestedQuantity: item.quantity,

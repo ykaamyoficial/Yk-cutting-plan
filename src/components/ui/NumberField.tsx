@@ -13,16 +13,18 @@ interface NumberFieldProps {
   id?: string
   /** Called when the user presses Enter in the field (used to jump to the next field or add a row). */
   onEnter?: () => void
+  /** Accepts decimals (shows the comma key on phones), e.g. a tape of 0,45 mm. */
+  decimal?: boolean
 }
 
 function parseNumberInput(raw: string): number | null {
   if (raw.trim() === '') return null
-  const parsed = Number(raw)
+  const parsed = Number(raw.replace(',', '.'))
   return Number.isNaN(parsed) ? null : parsed
 }
 
 export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(
-  { label, value, onChange, unit, error, placeholder, min, ariaLabel, id, onEnter },
+  { label, value, onChange, unit, error, placeholder, min, ariaLabel, id, onEnter, decimal = false },
   ref,
 ) {
   // A field the user hasn't touched yet stays calm: "required" errors only show
@@ -37,8 +39,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
         ref={ref}
         id={id}
         type="number"
-        inputMode="numeric"
-        step={1}
+        inputMode={decimal ? 'decimal' : 'numeric'}
+        step={decimal ? 'any' : 1}
         min={min}
         value={value ?? ''}
         placeholder={placeholder}

@@ -39,6 +39,8 @@ interface SheetCuttingPlanCardProps {
   /** Premium extras rendered under the material name (saved materials). */
   materialSlot?: ReactNode
   onPasteMeasures?: () => void
+  onUpdateEdgeTape: (value: number | null) => void
+  onUpdateDiscountEdgeTape: (value: boolean) => void
   /** The person cut the plan and the leftover list was updated. */
   onLeftoversApplied: () => void
   /** Leftovers to use first and other sizes for this plan. */
@@ -89,6 +91,8 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
     onPasteMeasures,
     onUpdateExtraStocks,
     onLeftoversApplied,
+    onUpdateEdgeTape,
+    onUpdateDiscountEdgeTape,
     onOpenReport,
   },
   ref,
@@ -185,6 +189,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                       Chapa {plan.sheetWidthMm} × {plan.sheetLengthMm} mm · corte {plan.kerfMm} mm
                       {plan.edgeMarginMm ? ` · margem ${plan.edgeMarginMm} mm` : ''}
                       {plan.allowRotation ? ' · peças podem girar' : ' · peças não giram'}
+                    {(plan.edgeTapeMm ?? 0) > 0 && ` · fita ${String(plan.edgeTapeMm).replace('.', ',')} mm${plan.discountEdgeTape ? ' descontada' : ''}`}
                     </span>
                   </span>
                   <span className="setup-summary__edit">Alterar</span>
@@ -254,6 +259,23 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                   onChange={onUpdateAllowRotation}
                   label="Permitir girar as peças em 90°"
                 />
+                <NumberField
+                  label="Espessura da fita de borda"
+                  unit="mm"
+                  min={0}
+                  placeholder="Ex.: 1"
+                  decimal
+                  value={plan.edgeTapeMm ?? null}
+                  onChange={onUpdateEdgeTape}
+                />
+                {(plan.edgeTapeMm ?? 0) > 0 && (
+                  <Switch
+                    id={`discount-tape-${plan.id}`}
+                    checked={plan.discountEdgeTape === true}
+                    onChange={onUpdateDiscountEdgeTape}
+                    label="Descontar a fita da medida da peça"
+                  />
+                )}
               </div>
                 </>
               )}

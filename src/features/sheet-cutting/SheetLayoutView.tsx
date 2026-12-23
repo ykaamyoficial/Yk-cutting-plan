@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useId } from 'react'
+import type { PieceEdges } from '../../domain/sheet-cutting/edgeBanding'
 import type { SheetPiecePlacement } from '../../domain/sheet-cutting/types'
 import { planLabels, type LabelPlan } from './sheetLabels'
 
@@ -15,6 +16,20 @@ interface SheetLayoutViewProps {
   animate?: boolean
   /** Piece names by measure id, written under the measure where they fit. */
   names?: ReadonlyMap<string, string>
+  /** Taped sides by measure id: drawn as a thick dark line along those edges. */
+  edges?: ReadonlyMap<string, PieceEdges>
+}
+
+/** The four edges of a placed piece that get tape, as line segments. C sides run along the piece's length. */
+function tapeSegments(p: SheetPiecePlacement, e: PieceEdges): Array<[number, number, number, number]> {
+  const inset = Math.min(p.widthMm, p.heightMm) * 0.06
+  const left: [number, number, number, number] = [p.xMm + inset, p.yMm + inset, p.xMm + inset, p.yMm + p.heightMm - inset]
+  const right: [number, number, number, number] = [p.xMm + p.widthMm - inset, p.yMm + inset, p.xMm + p.widthMm - inset, p.yMm + p.heightMm - inset]
+  const top: [number, number, number, number] = [p.xMm + inset, p.yMm + inset, p.xMm + p.widthMm - inset, p.yMm + inset]
+  const bottom: [number, number, number, number] = [p.xMm + inset, p.yMm + p.heightMm - inset, p.xMm + p.widthMm - inset, p.yMm + p.heightMm - inset]
+  // Not turned: the length is drawn up-down, so C sides are left and right. Turned: top and bottom.
+  const [c1, c2, l1, l2] = p.rotated ? [top, bottom, left, right] : [left, right, top, bottom]
+  return [e.c1 ? c1 : null, e.c2 ? c2 : null, e.l1 ? l1 : null, e.l2 ? l2 : null].filter((x): x is [number, number, number, number] => x !== null)
 }
 
 
@@ -38,6 +53,7 @@ export function SheetLayoutView({
   delaySeconds = 0,
   animate = true,
   names,
+  edges,
 }: SheetLayoutViewProps) {
   const hatchId = `sobra-${useId().replace(/:/g, '')}`
   const hatchStepMm = Math.max(sheetWidthMm, sheetHeightMm) / 60
@@ -129,6 +145,10 @@ export function SheetLayoutView({
                   {placement.rotated ? ` (peça de ${placement.originalWidthMm} × ${placement.originalHeightMm} mm, girada)` : ''}
                 </title>
               </rect>
+              {edges?.get(placement.itemId) &&
+                tapeSegments(placement, edges.get(placement.itemId) as PieceEdges).map(([x1, y1, x2, y2], i) => (
+                  <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className="sheet-layout-view__tape" vectorEffect="non-scaling-stroke" />
+                ))}
               {/* Dark halo drawn first, then the white text, so it reads on every piece color. */}
               <text {...textProps} className="sheet-layout-view__label-halo" strokeWidth={label.fontSizeMm * 0.14} aria-hidden="true">
                 {label.text}

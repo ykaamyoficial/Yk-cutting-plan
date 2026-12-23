@@ -7,6 +7,7 @@ import { formatMm } from '../../shared/formatters/formatMm'
 import { formatAreaM2, formatPercentage } from '../../shared/formatters/formatArea'
 import { buildColorMapByKey } from '../../shared/pieceColors'
 import { SheetFullscreen } from './SheetFullscreen'
+import { describeItem, edgesOf, formatMetres, namesOf, tapeTotals } from './sheetItemInfo'
 import { SheetLayoutView } from './SheetLayoutView'
 
 interface SheetCuttingResultProps {
@@ -50,12 +51,28 @@ function groupIdenticalLayouts(layouts: readonly OptimizedSheetLayout[]): Layout
 }
 
 /** How to read the sheet drawings: measure order, rotated pieces, leftover and cut lines. */
-export function SheetLegend({ kerfMm, edgeMarginMm }: { kerfMm?: number | null; edgeMarginMm?: number }) {
+export function SheetLegend({
+  kerfMm,
+  edgeMarginMm,
+  hasTape = false,
+  tapeDiscounted = false,
+}: {
+  kerfMm?: number | null
+  edgeMarginMm?: number
+  hasTape?: boolean
+  tapeDiscounted?: boolean
+}) {
   return (
     <p className="sheet-layout-legend">
       Medidas em largura × altura, como estão na chapa; ↻ é peça girada.
       <span className="sheet-layout-legend__hatch" aria-hidden="true" /> Riscado é sobra.
       {kerfMm ? ` As linhas entre as peças são os cortes de ${formatMm(kerfMm)}.` : ' As linhas entre as peças são os cortes.'}
+      {hasTape ? (
+        <>
+          <span className="sheet-layout-legend__tape" aria-hidden="true" /> Traço escuro na beirada é fita de borda.
+          {tapeDiscounted ? ' As medidas do desenho são as de corte, já sem a espessura da fita.' : ''}
+        </>
+      ) : null}
       {edgeMarginMm ? (
         <>
           <span className="sheet-layout-legend__margin" aria-hidden="true" /> Faixa escura é a margem de {formatMm(edgeMarginMm)} em
@@ -115,7 +132,9 @@ export function SheetCuttingResult({
   onOpenReport,
 }: SheetCuttingResultProps) {
   const colorMap = useMemo(() => buildColorMapByKey(result.items, (item) => item.itemId), [result.items])
-  const names = useMemo(() => new Map(result.items.filter((item) => item.name).map((item) => [item.itemId, item.name as string])), [result.items])
+  const names = useMemo(() => namesOf(result.items), [result.items])
+  const edges = useMemo(() => edgesOf(result.items), [result.items])
+  const tape = useMemo(() => tapeTotals(result.items), [result.items])
   const groups = useMemo(() => groupIdenticalLayouts(result.sheets), [result.sheets])
   const delayStep = groups.length > 0 ? Math.min(0.04, MAX_TOTAL_ANIMATION_DELAY_SECONDS / groups.length) : 0
   const [current, setCurrent] = useState(0)
@@ -177,6 +196,11 @@ export function SheetCuttingResult({
           <span>
             <strong>{result.requestedPieceCount}</strong> peças
           </span>
+          {tape.metres > 0 && (
+            <span title={`${formatMetres(tape.withTrimMetres)} com 5 cm a mais por lado para o acabamento`}>
+              <strong>{formatMetres(tape.metres)}</strong> de fita
+            </span>
+          )}
         </div>
         {result.utilizationPercentage < 100 && (
           <p className="plan-result__note">
@@ -230,13 +254,14 @@ export function SheetCuttingResult({
                 edgeMarginMm={result.edgeMarginMm ?? 0}
                 delaySeconds={index * delayStep}
                 names={names}
+                edges={edges}
               />
             </div>
           </div>
         ))}
       </div>
 
-      <SheetLegend kerfMm={kerfMm} edgeMarginMm={result.edgeMarginMm} />
+      <SheetLegend kerfMm={kerfMm} edgeMarginMm={result.edgeMarginMm} hasTape={edges.size > 0} tapeDiscounted={result.items.some((item) => item.finishedWidthMm !== undefined)} />
 
       <details className="result-details">
         <summary>Medidas e áreas do plano</summary>
@@ -250,9 +275,7 @@ export function SheetCuttingResult({
           {result.items.map((item) => (
             <div className="sheet-item-summary__row" key={item.itemId}>
               <span className="sheet-item-summary__swatch" style={{ backgroundColor: colorMap.get(item.itemId) }} />
-              <span>
-                {item.widthMm} × {item.heightMm} mm{item.name ? ` · ${item.name}` : ''}
-              </span>
+              <span>{describeItem(item)}</span>
               <span>{item.requestedQuantity}</span>
               <span>{item.placedQuantity}</span>
             </div>
@@ -287,6 +310,7 @@ export function SheetCuttingResult({
           sheetHeightMm={sheetHeightMm}
           colorMap={colorMap}
           names={names}
+          edges={edges}
           edgeMarginMm={result.edgeMarginMm ?? 0}
           sheetLabel={sheetLabel}
         />

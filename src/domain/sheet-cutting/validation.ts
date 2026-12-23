@@ -96,7 +96,7 @@ export interface SheetPlanValidationInput {
   kerfMm: number | null
   edgeMarginMm?: number | null
   allowRotation: boolean
-  items: Array<{ id: string; widthMm: number | null; lengthMm: number | null; quantity: number | null }>
+  items: Array<{ id: string; widthMm: number | null; lengthMm: number | null; quantity: number | null; grain?: boolean }>
 }
 
 export interface SheetPlanValidationResult {
@@ -125,7 +125,7 @@ export function validateSheetPlan(plan: SheetPlanValidationInput): SheetPlanVali
     const quantityError = validateItemQuantity(item.quantity)
     const fitError =
       !widthError && !lengthError && !sheetWidthError && !sheetLengthError
-        ? validateItemFit(item.widthMm, item.lengthMm, plan.sheetWidthMm, plan.sheetLengthMm, plan.allowRotation, marginForFit)
+        ? validateItemFit(item.widthMm, item.lengthMm, plan.sheetWidthMm, plan.sheetLengthMm, plan.allowRotation && !item.grain, marginForFit)
         : null
 
     itemErrors.set(item.id, { widthError, lengthError, quantityError, fitError })

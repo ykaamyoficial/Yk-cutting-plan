@@ -1,4 +1,5 @@
 import { readSettings } from '../../settings/settings'
+import { describeItem, edgesOf, formatMetres, namesOf, tapeTotals } from './sheetItemInfo'
 import type { OptimizedSheetLayout, SheetCuttingOrder } from '../../domain/sheet-cutting/types'
 import { formatMm } from '../../shared/formatters/formatMm'
 import { formatAreaM2, formatPercentage } from '../../shared/formatters/formatArea'
@@ -93,6 +94,12 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
               <p>Quantidade solicitada: {result.requestedPieceCount}</p>
               <p>Chapas necessárias: {result.requiredSheetCount}</p>
               {(result.usedLeftoverCount ?? 0) > 0 && <p>Sobras usadas: {result.usedLeftoverCount}</p>}
+              {tapeTotals(result.items).metres > 0 && (
+                <p>
+                  Fita de borda: {formatMetres(tapeTotals(result.items).metres)} ({formatMetres(tapeTotals(result.items).withTrimMetres)} com 5 cm a mais por
+                  lado){plan.edgeTapeMm ? `, ${String(plan.edgeTapeMm).replace('.', ',')} mm${plan.discountEdgeTape ? ', descontada da peça' : ''}` : ''}
+                </p>
+              )}
               <p>Rotação permitida: {plan.allowRotation ? 'sim' : 'não'}</p>
             </div>
 
@@ -108,7 +115,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
                 {result.items.map((item) => (
                   <tr key={item.itemId} className="report__table-row">
                     <td>
-                      {item.widthMm} × {item.heightMm} mm{item.name ? ` · ${item.name}` : ''}
+                      {describeItem(item)}
                     </td>
                     <td>{item.requestedQuantity}</td>
                     <td>{item.placedQuantity}</td>
@@ -145,7 +152,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
               <p>Aproveitamento da área: {formatPercentage(result.utilizationPercentage)}</p>
             </div>
 
-            <SheetLegend kerfMm={plan.kerfMm} edgeMarginMm={result.edgeMarginMm} />
+            <SheetLegend kerfMm={plan.kerfMm} edgeMarginMm={result.edgeMarginMm} hasTape={edgesOf(result.items).size > 0} tapeDiscounted={result.items.some((item) => item.finishedWidthMm !== undefined)} />
             <div className="report__sheet-drawings">
               {groups.map((group) => (
                 <div className="sheet-layout-card" key={group.startSheet}>
@@ -170,7 +177,8 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
                     ariaLabel={`Desenho da chapa ${group.startSheet}`}
                     edgeMarginMm={result.edgeMarginMm ?? 0}
                     animate={false}
-                    names={new Map(result.items.filter((item) => item.name).map((item) => [item.itemId, item.name as string]))}
+                    names={namesOf(result.items)}
+                    edges={edgesOf(result.items)}
                   />
                 </div>
               ))}

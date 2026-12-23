@@ -1,6 +1,8 @@
 import { ClipboardPaste, Plus, Ruler, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { edgesCode } from '../../domain/sheet-cutting/edgeBanding'
+import { PieceEdgesEditor } from './PieceEdgesEditor'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { IconButton } from '../../components/ui/IconButton'
@@ -35,6 +37,8 @@ function SheetItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemo
   const widthInputRef = useRef<HTMLInputElement>(null)
   const lengthInputRef = useRef<HTMLInputElement>(null)
   const quantityInputRef = useRef<HTMLInputElement>(null)
+  const [extrasOpen, setExtrasOpen] = useState(false)
+  const extrasText = [edgesCode(item.edges) && `Fita ${edgesCode(item.edges)}`, item.grain ? 'veio' : ''].filter(Boolean).join(' · ')
 
   useEffect(() => {
     if (autoFocus) {
@@ -95,6 +99,14 @@ function SheetItemRow({ item, errors, autoFocus, onFocused, onUpdateItem, onRemo
         onEnter={onEnterOnLastField}
       />
       <IconButton icon={<Trash2 size={18} />} label="Remover medida" variant="danger" onClick={onRemoveItem} />
+      <button type="button" className={`item-row__extras${extrasText ? ' item-row__extras--set' : ''}`} aria-expanded={extrasOpen} onClick={() => setExtrasOpen((open) => !open)}>
+        {extrasText || '+ Fita de borda e veio'}
+      </button>
+      {extrasOpen && (
+        <div className="item-row__extras-panel">
+          <PieceEdgesEditor edges={item.edges} grain={item.grain === true} widthMm={item.widthMm} lengthMm={item.lengthMm} onChange={(partial) => onUpdateItem(partial)} />
+        </div>
+      )}
       {errors?.fitError && <p className="item-row__fit-error">{errors.fitError}</p>}
     </motion.div>
   )

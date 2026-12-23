@@ -78,6 +78,10 @@ export function SignInPanel() {
     }
   }
 
+  if (!premium.providersReady) {
+    return <p className="premium-modal__note">Carregando as formas de entrar...</p>
+  }
+
   if (!providers.google && !providers.email) {
     return <p className="premium-modal__note">As contas abrem em breve. Tudo da versão grátis funciona sem conta.</p>
   }

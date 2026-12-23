@@ -35,7 +35,7 @@ export function PremiumProvider({ children, onOpenPremium, onOpenSignIn }: { chi
   const [loading, setLoading] = useState(isPremiumConfigured)
   const [prices, setPrices] = useState<PlanPrices>(DEFAULT_PRICES)
   const [pixPlans, setPixPlans] = useState<readonly PlanId[]>(PIX_PLANS)
-  const [providers, setProviders] = useState<AuthProviders>(NO_PROVIDERS)
+  const [providers, setProviders] = useState<AuthProviders | null>(null)
   const [authNotice, setAuthNotice] = useState<string | null>(null)
   // Access ends by the clock (no notice comes when a paid month runs out), so look again every minute.
   const [now, setNow] = useState(() => new Date())
@@ -112,7 +112,8 @@ export function PremiumProvider({ children, onOpenPremium, onOpenSignIn }: { chi
       email: session?.user.email ?? null,
       displayName: (session?.user.user_metadata?.full_name as string | undefined) ?? (session?.user.user_metadata?.name as string | undefined) ?? null,
       signInMethod: session ? signInMethod(session.user.app_metadata?.provider as string | undefined) : null,
-      providers,
+      providers: providers ?? NO_PROVIDERS,
+      providersReady: providers !== null,
       authNotice,
       clearAuthNotice: () => setAuthNotice(null),
       status: subscription?.status ?? 'none',
@@ -125,13 +126,13 @@ export function PremiumProvider({ children, onOpenPremium, onOpenSignIn }: { chi
       async sendCode(email) {
         if (!supabase) return { error: 'O Premium ainda não está disponível.' }
         const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: siteAddress() } })
-        return { error: authErrorMessage(error, providers.google) }
+        return { error: authErrorMessage(error, providers?.google ?? false) }
       },
       async verifyCode(email, code) {
         if (!supabase) return { error: 'O Premium ainda não está disponível.' }
         const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
         if (!error) setAuthNotice(null)
-        return { error: authErrorMessage(error, providers.google) }
+        return { error: authErrorMessage(error, providers?.google ?? false) }
       },
       async signInWithGoogle() {
         if (!supabase) return { error: 'O Premium ainda não está disponível.' }

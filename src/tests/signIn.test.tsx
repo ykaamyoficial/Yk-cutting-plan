@@ -12,6 +12,7 @@ function fakePremium(overrides: Partial<PremiumState> = {}): PremiumState {
     displayName: null,
     signInMethod: null,
     providers: { google: true, email: true },
+    providersReady: true,
     authNotice: null,
     clearAuthNotice: vi.fn(),
     status: 'none',

@@ -16,6 +16,8 @@ export interface PremiumState {
   signInMethod: SignInMethod | null
   /** Ways to enter that are switched on; the others stay hidden. */
   providers: AuthProviders
+  /** False while the ways to enter are still being read from Supabase. */
+  providersReady: boolean
   /** A sign-in problem that came back in the address (expired link, cancelled Google). */
   authNotice: string | null
   clearAuthNotice: () => void

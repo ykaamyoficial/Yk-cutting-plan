@@ -3,17 +3,19 @@ import { validatePlan } from '../../domain/cutting/validation'
 import type { CuttingItem, CuttingOrder, CuttingPlan, CuttingPlanResult } from '../../domain/cutting/types'
 import { createId } from '../../shared/utils/id'
 import { isOrderLike, usePersistentState } from '../../shared/hooks/usePersistentState'
+import { readSettings } from '../../settings/settings'
 
 function createEmptyItem(): CuttingItem {
   return { id: createId(), lengthMm: null, quantity: null }
 }
 
 function createEmptyPlan(): CuttingPlan {
+  const settings = readSettings()
   return {
     id: createId(),
     materialName: '',
-    stockLengthMm: null,
-    kerfMm: null,
+    stockLengthMm: settings.defaultStockLengthMm,
+    kerfMm: settings.defaultKerfMm,
     items: [createEmptyItem()],
     result: null,
     calculationStatus: 'not_calculated',

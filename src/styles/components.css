@@ -149,7 +149,7 @@
   padding: 0 14px;
   border: 1px solid var(--border-soft);
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--field-background, rgba(255, 255, 255, 0.94));
   color: var(--text-primary);
   font-size: 15px;
   outline: none;

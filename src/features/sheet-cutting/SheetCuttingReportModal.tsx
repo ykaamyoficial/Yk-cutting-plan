@@ -2,6 +2,7 @@ import { Printer, X } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
 import { Modal } from '../../components/ui/Modal'
+import { IS_PREVIEW } from '../../premium/config'
 import type { SheetCuttingOrder } from '../../domain/sheet-cutting/types'
 import { SheetCuttingReport } from './SheetCuttingReport'
 
@@ -26,6 +27,9 @@ export function SheetCuttingReportModal({ open, order, onClose }: SheetCuttingRe
             <IconButton icon={<X size={18} />} label="Fechar relatório" onClick={onClose} />
           </div>
         </div>
+        {IS_PREVIEW && (
+          <p className="report-modal__preview-note no-print">Nesta prévia o navegador não deixa imprimir. No site publicado, o botão abre a impressão e o "Salvar como PDF".</p>
+        )}
         <div className="report-modal__scroll-area">
           <SheetCuttingReport order={order} />
         </div>

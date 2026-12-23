@@ -3,6 +3,7 @@ import { validateSheetPlan } from '../../domain/sheet-cutting/validation'
 import type { SheetCutItem, SheetCuttingItem, SheetCuttingOrder, SheetCuttingPlan } from '../../domain/sheet-cutting/types'
 import { createId } from '../../shared/utils/id'
 import { isOrderLike, usePersistentState } from '../../shared/hooks/usePersistentState'
+import { readSettings } from '../../settings/settings'
 
 /** Merges rows that share the same width×height into one measure with a summed quantity, same as the linear module's item normalization. */
 function normalizeItems(
@@ -28,13 +29,14 @@ function createEmptyItem(): SheetCuttingItem {
 }
 
 function createEmptyPlan(): SheetCuttingPlan {
+  const settings = readSettings()
   return {
     id: createId(),
     materialName: '',
-    sheetWidthMm: null,
-    sheetLengthMm: null,
-    kerfMm: null,
-    allowRotation: true,
+    sheetWidthMm: settings.defaultSheetWidthMm,
+    sheetLengthMm: settings.defaultSheetLengthMm,
+    kerfMm: settings.defaultKerfMm,
+    allowRotation: settings.defaultAllowRotation,
     items: [createEmptyItem()],
     result: null,
     calculationStatus: 'not_calculated',

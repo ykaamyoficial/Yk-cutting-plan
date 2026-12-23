@@ -1,4 +1,4 @@
-import { FilePlus2, FileText, Ruler } from 'lucide-react'
+import { FilePlus2, Save } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
@@ -6,48 +6,30 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 interface OrderHeaderProps {
   orderName: string
   onOrderNameChange: (value: string) => void
-  canGenerateReport: boolean
-  onGenerateReport: () => void
   onStartNewOrder: () => void
+  /** Saves the whole order in the list of orders on this device. */
+  onSaveOrder?: () => void
+  savedMessage?: string | null
 }
 
-export function OrderHeader({
-  orderName,
-  onOrderNameChange,
-  canGenerateReport,
-  onGenerateReport,
-  onStartNewOrder,
-}: OrderHeaderProps) {
+export function OrderHeader({ orderName, onOrderNameChange, onStartNewOrder, onSaveOrder, savedMessage }: OrderHeaderProps) {
   const [confirmNewOpen, setConfirmNewOpen] = useState(false)
 
   return (
     <>
-      <header className="app-header">
-        <div className="app-header__title-group">
-          <span className="app-header__icon" aria-hidden="true">
-            <Ruler size={22} />
-          </span>
-          <div>
-            <h1>Plano de Corte</h1>
-            <p className="app-header__subtitle">
-              Crie planos de corte rápidos, organizados e fáceis de executar.
-            </p>
-          </div>
-        </div>
-
-        {canGenerateReport && (
-          <Button variant="primary" icon={<FileText size={18} />} onClick={onGenerateReport}>
-            Gerar relatório
-          </Button>
-        )}
-      </header>
-
       <div className="card order-card">
         <div className="order-card__header">
           <p className="order-card__eyebrow">Ordem de corte</p>
-          <Button variant="secondary" icon={<FilePlus2 size={16} />} onClick={() => setConfirmNewOpen(true)}>
-            Nova ordem
-          </Button>
+          <div className="order-card__buttons">
+            {onSaveOrder && (
+              <Button variant="secondary" icon={<Save size={16} />} onClick={onSaveOrder}>
+                Salvar ordem
+              </Button>
+            )}
+            <Button variant="secondary" icon={<FilePlus2 size={16} />} onClick={() => setConfirmNewOpen(true)}>
+              Nova ordem
+            </Button>
+          </div>
         </div>
         <label className="field" htmlFor="order-name">
           <span className="field__label">Nome da ordem</span>
@@ -62,15 +44,15 @@ export function OrderHeader({
             />
           </div>
         </label>
-        <p className="order-card__hint">
-          Use um nome para identificar este relatório. Seu trabalho fica salvo neste navegador automaticamente.
+        <p className="order-card__hint" role="status">
+          {savedMessage ?? 'Seu trabalho fica salvo neste navegador automaticamente. Use "Salvar ordem" para guardar uma cópia em Ordens.'}
         </p>
       </div>
 
       <ConfirmDialog
         open={confirmNewOpen}
         title="Começar uma nova ordem?"
-        description="Todos os planos de barras e de chapas desta ordem serão apagados. Gere o relatório antes se precisar dele."
+        description="Os planos de barras e de chapas desta tela serão apagados. As ordens que você salvou em Ordens continuam lá."
         confirmLabel="Apagar e começar"
         destructive
         onConfirm={() => {

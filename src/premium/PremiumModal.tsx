@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '../components/ui/Button'
 import { IconButton } from '../components/ui/IconButton'
 import { Modal } from '../components/ui/Modal'
-import { PREMIUM_PRICE_LABEL } from './config'
+import { IS_PREVIEW, PREMIUM_PRICE_LABEL } from './config'
 import { usePremium } from './premiumState'
 
 
@@ -80,7 +80,11 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
         </div>
 
         {!premium.configured && (
-          <p className="premium-modal__note">O Premium está chegando. Por enquanto, tudo da versão grátis continua liberado.</p>
+          <p className="premium-modal__note">
+            {IS_PREVIEW
+              ? 'Esta é uma prévia: entrar na conta e assinar só funcionam no site publicado. Tudo da versão grátis funciona aqui.'
+              : 'O Premium está chegando. Por enquanto, tudo da versão grátis continua liberado.'}
+          </p>
         )}
 
         {premium.configured && premium.loading && <p className="premium-modal__note">Carregando sua conta...</p>}

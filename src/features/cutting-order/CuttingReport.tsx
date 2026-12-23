@@ -1,3 +1,4 @@
+import { readSettings } from '../../settings/settings'
 import type { CuttingOrder } from '../../domain/cutting/types'
 import { formatMm } from '../../shared/formatters/formatMm'
 import { detailedSequenceLabel, groupedSequenceLabel } from '../../shared/formatters/sequence'
@@ -11,6 +12,7 @@ function formatToday(): string {
 }
 
 export function CuttingReport({ order }: CuttingReportProps) {
+  const companyName = readSettings().companyName.trim()
   const calculatedPlans = order.plans.filter(
     (plan) => plan.calculationStatus === 'calculated' && plan.result !== null,
   )
@@ -18,6 +20,7 @@ export function CuttingReport({ order }: CuttingReportProps) {
   return (
     <div className="report">
       <header className="report__header">
+        {companyName && <p className="report__company">{companyName}</p>}
         <h1>RELATÓRIO DE CORTE</h1>
         {order.name && <p>Ordem: {order.name}</p>}
         <p>Data: {formatToday()}</p>

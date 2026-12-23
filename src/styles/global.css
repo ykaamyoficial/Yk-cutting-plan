@@ -152,7 +152,7 @@ button {
   gap: 14px;
   width: 100%;
   padding: 20px 22px;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--dashed-background, rgba(255, 255, 255, 0.5));
   border: 1.5px dashed var(--border-medium);
   border-radius: var(--radius-large);
   color: var(--accent-primary);

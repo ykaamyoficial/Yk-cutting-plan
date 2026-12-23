@@ -1,3 +1,4 @@
+import { readSettings } from '../../settings/settings'
 import type { OptimizedSheetLayout, SheetCuttingOrder } from '../../domain/sheet-cutting/types'
 import { formatMm } from '../../shared/formatters/formatMm'
 import { formatAreaM2, formatPercentage } from '../../shared/formatters/formatArea'
@@ -40,6 +41,7 @@ function formatToday(): string {
 }
 
 export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
+  const companyName = readSettings().companyName.trim()
   const calculatedPlans = order.plans.filter(
     (plan) => plan.calculationStatus === 'calculated' && plan.result !== null && plan.sheetWidthMm && plan.sheetLengthMm,
   )
@@ -47,6 +49,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
   return (
     <div className="report">
       <header className="report__header">
+        {companyName && <p className="report__company">{companyName}</p>}
         <h1>RELATÓRIO DE CORTE DE CHAPAS</h1>
         {order.name && <p>Ordem: {order.name}</p>}
         <p>Data: {formatToday()}</p>

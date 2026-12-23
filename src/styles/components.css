@@ -1042,9 +1042,16 @@
 
 .sheet-layout-card__header {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.sheet-layout-card__heading {
+  display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 6px;
+  gap: 8px;
 }
 
 .sheet-layout-card__title {
@@ -1052,6 +1059,13 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-primary);
+}
+
+.sheet-layout-card__usage {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  white-space: nowrap;
 }
 
 .sheet-layout-card__count {
@@ -1065,6 +1079,25 @@
   margin-bottom: 10px;
 }
 
+.sheet-layout-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.sheet-layout-legend__hatch {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--border-medium);
+  background: repeating-linear-gradient(45deg, var(--surface-soft) 0 3px, var(--text-tertiary) 3px 4px);
+}
+
 .sheet-layout-view {
   display: block;
   width: 100%;
@@ -1072,27 +1105,41 @@
   max-width: 420px;
   margin: 0 auto;
   border-radius: var(--radius-small);
-  border: 1px solid var(--border-soft);
   background: var(--surface-soft);
 }
 
 .sheet-layout-view__sheet {
-  fill: var(--background-secondary);
+  fill: var(--surface-soft);
+}
+
+.sheet-layout-view__hatch {
+  stroke: var(--text-tertiary);
+  stroke-opacity: 0.6;
+  stroke-width: 7;
 }
 
 .sheet-layout-view__piece {
-  fill: var(--accent-soft);
-  stroke: var(--accent-primary);
+  stroke: var(--background-secondary);
   stroke-width: 2;
 }
 
-.sheet-layout-view__leftover {
-  fill: var(--surface-active);
+.sheet-layout-view__edge {
+  fill: none;
+  stroke: var(--border-medium);
+  stroke-width: 2;
+}
+
+.sheet-layout-view__label-halo {
+  fill: rgba(0, 0, 0, 0.45);
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-linejoin: round;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .sheet-layout-view__label {
-  fill: var(--accent-hover);
-  font-weight: 600;
+  fill: #ffffff;
+  font-weight: 700;
   pointer-events: none;
 }
 

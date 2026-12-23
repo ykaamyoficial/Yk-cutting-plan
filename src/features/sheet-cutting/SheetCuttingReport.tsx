@@ -147,7 +147,9 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
                         ? `CHAPA ${String(group.startSheet).padStart(2, '0')}`
                         : `CHAPAS ${group.startSheet} A ${group.endSheet}`}
                     </span>
-                    <span className="sheet-layout-card__count">{group.layout.placements.length} peças</span>
+                    <span className="sheet-layout-card__count">
+                      {group.layout.placements.length} peças · {formatPercentage(group.layout.utilizationPercentage)} aproveitado
+                    </span>
                   </div>
                   <SheetLayoutView
                     sheetWidthMm={sheetWidthMm}

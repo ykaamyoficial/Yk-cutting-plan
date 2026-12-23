@@ -253,6 +253,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                   result={plan.result}
                   sheetWidthMm={plan.sheetWidthMm}
                   sheetHeightMm={plan.sheetLengthMm}
+                  kerfMm={plan.kerfMm}
                 />
               )}
 

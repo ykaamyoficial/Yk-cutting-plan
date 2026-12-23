@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { useId } from 'react'
 import type { SheetPiecePlacement } from '../../domain/sheet-cutting/types'
 
 interface SheetLayoutViewProps {
@@ -12,7 +13,17 @@ interface SheetLayoutViewProps {
 }
 
 const MAX_LABELED_PIECES = 80
+/** Average glyph width of the label font, as a share of the font size. */
+const GLYPH_WIDTH = 0.62
 
+/**
+ * Drawing of one sheet, to scale, pieces starting at the top-left corner. Everything
+ * that is not a piece is leftover and is hatched, so leftover beside the pieces shows
+ * as clearly as leftover below them. Piece outlines keep a fixed on-screen width, so the
+ * cut lines between pieces stay visible on a phone even when the kerf is a few
+ * millimetres. Labels shrink to fit their piece and have a dark halo, so they read on
+ * every piece color.
+ */
 export function SheetLayoutView({
   sheetWidthMm,
   sheetHeightMm,
@@ -22,9 +33,9 @@ export function SheetLayoutView({
   delaySeconds = 0,
   animate = true,
 }: SheetLayoutViewProps) {
-  const usedLengthMm = placements.reduce((max, p) => Math.max(max, p.yMm + p.heightMm), 0)
-  const hasBottomLeftover = usedLengthMm < sheetHeightMm
+  const hatchId = `sobra-${useId().replace(/:/g, '')}`
   const canShowLabels = placements.length <= MAX_LABELED_PIECES
+  const hatchStepMm = Math.max(sheetWidthMm, sheetHeightMm) / 60
 
   return (
     <motion.svg
@@ -38,21 +49,29 @@ export function SheetLayoutView({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3, delay: delaySeconds }}
     >
-      <rect x={0} y={0} width={sheetWidthMm} height={sheetHeightMm} className="sheet-layout-view__sheet" />
+      <defs>
+        <pattern id={hatchId} width={hatchStepMm} height={hatchStepMm} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1={0} y1={0} x2={0} y2={hatchStepMm} className="sheet-layout-view__hatch" />
+        </pattern>
+      </defs>
 
-      {hasBottomLeftover && (
-        <rect
-          x={0}
-          y={usedLengthMm}
-          width={sheetWidthMm}
-          height={sheetHeightMm - usedLengthMm}
-          className="sheet-layout-view__leftover"
-        />
-      )}
+      <rect x={0} y={0} width={sheetWidthMm} height={sheetHeightMm} className="sheet-layout-view__sheet" />
+      <rect
+        x={0}
+        y={0}
+        width={sheetWidthMm}
+        height={sheetHeightMm}
+        fill={`url(#${hatchId})`}
+        className="sheet-layout-view__leftover"
+        data-testid="sheet-leftover"
+      />
 
       {placements.map((placement) => {
-        const fontSizeMm = Math.max(6, Math.min(placement.widthMm, placement.heightMm) * 0.2)
-        const labelFits = placement.widthMm > fontSizeMm * 3.2 && placement.heightMm > fontSizeMm * 1.5
+        const label = `${placement.originalWidthMm} × ${placement.originalHeightMm}`
+        const byWidth = (placement.widthMm * 0.86) / (label.length * GLYPH_WIDTH)
+        const byHeight = placement.heightMm * 0.42
+        const fontSizeMm = Math.min(byWidth, byHeight, Math.max(sheetWidthMm, sheetHeightMm) / 22)
+        const labelFits = fontSizeMm >= Math.max(sheetWidthMm, sheetHeightMm) / 75
 
         return (
           <g key={placement.instanceId}>
@@ -63,6 +82,7 @@ export function SheetLayoutView({
               height={placement.heightMm}
               className="sheet-layout-view__piece"
               style={{ fill: colorMap.get(placement.itemId) }}
+              vectorEffect="non-scaling-stroke"
               opacity={animate ? undefined : 1}
             >
               <title>
@@ -70,20 +90,44 @@ export function SheetLayoutView({
               </title>
             </rect>
             {canShowLabels && labelFits && (
-              <text
-                x={placement.xMm + placement.widthMm / 2}
-                y={placement.yMm + placement.heightMm / 2}
-                fontSize={fontSizeMm}
-                className="sheet-layout-view__label"
-                textAnchor="middle"
-                dominantBaseline="middle"
-              >
-                {placement.originalWidthMm} × {placement.originalHeightMm}
-              </text>
+              <>
+                {/* Dark halo drawn first, then the white text, so it reads on every piece color. */}
+                <text
+                  x={placement.xMm + placement.widthMm / 2}
+                  y={placement.yMm + placement.heightMm / 2}
+                  fontSize={fontSizeMm}
+                  className="sheet-layout-view__label-halo"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  strokeWidth={fontSizeMm * 0.14}
+                  aria-hidden="true"
+                >
+                  {label}
+                </text>
+                <text
+                  x={placement.xMm + placement.widthMm / 2}
+                  y={placement.yMm + placement.heightMm / 2}
+                  fontSize={fontSizeMm}
+                  className="sheet-layout-view__label"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {label}
+                </text>
+              </>
             )}
           </g>
         )
       })}
+
+      <rect
+        x={0}
+        y={0}
+        width={sheetWidthMm}
+        height={sheetHeightMm}
+        className="sheet-layout-view__edge"
+        vectorEffect="non-scaling-stroke"
+      />
     </motion.svg>
   )
 }

@@ -11,9 +11,10 @@ interface SheetCuttingResultProps {
   result: OptimizeSheetCutOutput
   sheetWidthMm: number
   sheetHeightMm: number
+  kerfMm?: number | null
 }
 
-interface LayoutGroup {
+export interface LayoutGroup {
   startSheet: number
   endSheet: number
   layout: OptimizedSheetLayout
@@ -44,7 +45,36 @@ function groupIdenticalLayouts(layouts: readonly OptimizedSheetLayout[]): Layout
   return groups
 }
 
-export function SheetCuttingResult({ materialName, result, sheetWidthMm, sheetHeightMm }: SheetCuttingResultProps) {
+/** Sheet name, how much of it the pieces use and how much is left, above the drawing. */
+export function SheetCardHeader({
+  group,
+  sheetWidthMm,
+  sheetHeightMm,
+}: {
+  group: LayoutGroup
+  sheetWidthMm: number
+  sheetHeightMm: number
+}) {
+  const used = group.layout.utilizationPercentage
+  const leftoverM2 = Math.max(0, (sheetWidthMm * sheetHeightMm - group.layout.usedAreaMm2) / 1_000_000)
+  return (
+    <div className="sheet-layout-card__header">
+      <div className="sheet-layout-card__heading">
+        <span className="sheet-layout-card__title">
+          {group.startSheet === group.endSheet
+            ? `CHAPA ${String(group.startSheet).padStart(2, '0')}`
+            : `CHAPAS ${group.startSheet} A ${group.endSheet}`}
+        </span>
+        <span className="sheet-layout-card__usage">{formatPercentage(used)} aproveitado</span>
+      </div>
+      <span className="sheet-layout-card__count">
+        {group.layout.placements.length} peças · sobra {formatPercentage(Math.max(0, 100 - used))} ({formatAreaM2(leftoverM2)})
+      </span>
+    </div>
+  )
+}
+
+export function SheetCuttingResult({ materialName, result, sheetWidthMm, sheetHeightMm, kerfMm }: SheetCuttingResultProps) {
   const [visibleGroupCount, setVisibleGroupCount] = useState(INITIAL_VISIBLE_GROUPS)
 
   const colorMap = useMemo(() => buildColorMapByKey(result.items, (item) => item.itemId), [result.items])
@@ -123,18 +153,13 @@ export function SheetCuttingResult({ materialName, result, sheetWidthMm, sheetHe
       </div>
 
       <div className="plan-result__bars">
+        <p className="sheet-layout-legend">
+          <span className="sheet-layout-legend__hatch" aria-hidden="true" /> Riscado é sobra.
+          {kerfMm ? ` As linhas entre as peças são os cortes de ${formatMm(kerfMm)}.` : ' As linhas entre as peças são os cortes.'}
+        </p>
         {visibleGroups.map((group, index) => (
           <div className="sheet-layout-card" key={group.startSheet}>
-            <div className="sheet-layout-card__header">
-              <span className="sheet-layout-card__title">
-                {group.startSheet === group.endSheet
-                  ? `CHAPA ${String(group.startSheet).padStart(2, '0')}`
-                  : `CHAPAS ${group.startSheet} A ${group.endSheet}`}
-              </span>
-              <span className="sheet-layout-card__count">
-                {group.layout.placements.length} peças · {formatPercentage(group.layout.utilizationPercentage)}
-              </span>
-            </div>
+            <SheetCardHeader group={group} sheetWidthMm={sheetWidthMm} sheetHeightMm={sheetHeightMm} />
             {group.startSheet !== group.endSheet && (
               <p className="sheet-layout-card__note">Todas essas chapas seguem exatamente esta mesma distribuição.</p>
             )}

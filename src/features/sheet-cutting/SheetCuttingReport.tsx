@@ -17,7 +17,7 @@ interface LayoutGroup {
 }
 
 function layoutSignature(layout: OptimizedSheetLayout): string {
-  return layout.placements
+  return `${layout.stockKind ?? 'new'}:${layout.stockWidthMm ?? ''}x${layout.stockHeightMm ?? ''}|` + layout.placements
     .map((p) => `${p.itemId}:${p.xMm}:${p.yMm}:${p.widthMm}:${p.heightMm}`)
     .sort()
     .join('|')
@@ -64,6 +64,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
             <p>
               {plan.result?.requiredSheetCount} chapas inteiras de {formatMm(plan.sheetWidthMm ?? 0)} ×{' '}
               {formatMm(plan.sheetLengthMm ?? 0)}
+              {(plan.result?.usedLeftoverCount ?? 0) > 0 && ` + ${plan.result?.usedLeftoverCount} sobras`}
             </p>
           </div>
         ))}
@@ -91,6 +92,7 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
               <p>Margem em cada borda: {result.edgeMarginMm ? formatMm(result.edgeMarginMm) : 'sem margem'}</p>
               <p>Quantidade solicitada: {result.requestedPieceCount}</p>
               <p>Chapas necessárias: {result.requiredSheetCount}</p>
+              {(result.usedLeftoverCount ?? 0) > 0 && <p>Sobras usadas: {result.usedLeftoverCount}</p>}
               <p>Rotação permitida: {plan.allowRotation ? 'sim' : 'não'}</p>
             </div>
 
@@ -126,7 +128,10 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
               <tbody>
                 {result.sheets.map((layout) => (
                   <tr key={layout.sheetNumber} className="report__table-row">
-                    <td>{String(layout.sheetNumber).padStart(2, '0')}</td>
+                    <td>
+                      {String(layout.sheetNumber).padStart(2, '0')}
+                      {layout.stockKind === 'leftover' && ` · sobra ${layout.stockWidthMm} × ${layout.stockHeightMm}`}
+                    </td>
                     <td>{layout.placements.length}</td>
                     <td>{formatPercentage(layout.utilizationPercentage)}</td>
                   </tr>
@@ -147,16 +152,19 @@ export function SheetCuttingReport({ order }: SheetCuttingReportProps) {
                   <div className="sheet-layout-card__header">
                     <span className="sheet-layout-card__title">
                       {group.startSheet === group.endSheet
-                        ? `CHAPA ${String(group.startSheet).padStart(2, '0')}`
-                        : `CHAPAS ${group.startSheet} A ${group.endSheet}`}
+                        ? `${group.layout.stockKind === 'leftover' ? 'SOBRA' : 'CHAPA'} ${String(group.startSheet).padStart(2, '0')}`
+                        : `${group.layout.stockKind === 'leftover' ? 'SOBRAS' : 'CHAPAS'} ${group.startSheet} A ${group.endSheet}`}
+                      {(group.layout.stockWidthMm ?? sheetWidthMm) !== sheetWidthMm || (group.layout.stockHeightMm ?? sheetHeightMm) !== sheetHeightMm
+                        ? ` · ${group.layout.stockWidthMm} × ${group.layout.stockHeightMm} mm`
+                        : ''}
                     </span>
                     <span className="sheet-layout-card__count">
                       {group.layout.placements.length} peças · {formatPercentage(group.layout.utilizationPercentage)} aproveitado
                     </span>
                   </div>
                   <SheetLayoutView
-                    sheetWidthMm={sheetWidthMm}
-                    sheetHeightMm={sheetHeightMm}
+                    sheetWidthMm={group.layout.stockWidthMm ?? sheetWidthMm}
+                    sheetHeightMm={group.layout.stockHeightMm ?? sheetHeightMm}
                     placements={group.layout.placements}
                     colorMap={colorMap}
                     ariaLabel={`Desenho da chapa ${group.startSheet}`}

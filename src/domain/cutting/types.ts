@@ -23,6 +23,8 @@ export interface PlanStock {
   /** How many there are. Leftovers always have a count; new bars leave it empty (as many as needed). */
   quantity: number | null
   kind: StockKind
+  /** The saved leftover this row came from, if any. */
+  sourceId?: string
 }
 
 /** `new`: a whole bar bought for the job. `leftover`: a piece already in the shop, used before new bars. */
@@ -41,6 +43,8 @@ export interface CuttingPlanResult {
   kerfMm: number
   requiredStockCount: number
   usedLeftoverCount?: number
+  /** True once the person said this plan was cut and the leftover list was updated. */
+  leftoversApplied?: boolean
   totalRequestedPieces: number
   bars: CuttingBarResult[]
   optimizationStatus: OptimizationStatus

@@ -1,5 +1,9 @@
 import { Calculator, ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { ExtraStocksEditor } from '../../leftovers/ExtraStocksEditor'
+import { LeftoverActions } from '../../leftovers/LeftoverActions'
+import { barOffcuts, usedFromList } from '../../leftovers/leftovers'
+import { useSettings } from '../../settings/settings'
 import { forwardRef, useRef, useState, type ReactNode } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -8,7 +12,7 @@ import { Menu } from '../../components/ui/Menu'
 import { NumberField } from '../../components/ui/NumberField'
 import { QuickValues } from '../../components/ui/QuickValues'
 import { StatusChip } from '../../components/ui/StatusChip'
-import type { CuttingItem, CuttingPlan } from '../../domain/cutting/types'
+import type { CuttingItem, CuttingPlan, PlanStock } from '../../domain/cutting/types'
 import { DURATION_NORMAL, EASE_EMPHASIZED } from '../../shared/motion'
 import { validatePlan } from '../../domain/cutting/validation'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
@@ -31,6 +35,10 @@ interface CuttingPlanCardProps {
   /** Premium extras rendered under the material name (saved materials). */
   materialSlot?: ReactNode
   onPasteMeasures?: () => void
+  /** The person cut the plan and the leftover list was updated. */
+  onLeftoversApplied: () => void
+  /** Leftovers to use first and other sizes for this plan. */
+  onUpdateExtraStocks: (stocks: PlanStock[]) => void
 }
 
 const STOCK_LENGTH_SUGGESTIONS = [
@@ -68,10 +76,13 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
     onRemovePlan,
     materialSlot,
     onPasteMeasures,
+    onUpdateExtraStocks,
+    onLeftoversApplied,
   },
   ref,
 ) {
   const validation = validatePlan(plan)
+  const { settings } = useSettings()
   const calculateLabel = plan.calculationStatus === 'not_calculated' ? 'Calcular plano' : 'Recalcular plano'
   const [isCalculating, setIsCalculating] = useState(false)
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
@@ -220,6 +231,14 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
                 {validation.planError && planHasData(plan) && <Alert tone="warning">{validation.planError}</Alert>}
               </div>
 
+              <details className="plan-section plan-section--details" open={(plan.extraStocks?.length ?? 0) > 0 || undefined}>
+                <summary className="plan-section__title">
+                  Sobras e outros tamanhos
+                  {(plan.extraStocks?.length ?? 0) > 0 && <span className="plan-section__count">{plan.extraStocks?.length}</span>}
+                </summary>
+                <ExtraStocksEditor kind="linear" material={plan.materialName} stocks={plan.extraStocks ?? []} onChange={onUpdateExtraStocks} />
+              </details>
+
               <div className="plan-card__actions plan-card__actions--sticky">
                 <Button
                   variant="primary"
@@ -244,7 +263,17 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
 
               <div ref={resultRef} className="plan-card__result-anchor" />
               {plan.calculationStatus === 'calculated' && plan.result && (
-                <CuttingPlanResult materialName={plan.materialName} result={plan.result} />
+                <>
+                  <CuttingPlanResult materialName={plan.materialName} result={plan.result} />
+                  <LeftoverActions
+                    kind="linear"
+                    material={plan.materialName}
+                    usedFromList={usedFromList(plan.extraStocks, plan.result.bars.map((bar) => bar.stockId))}
+                    offcuts={barOffcuts(plan.result, settings.minLeftoverMm).map((o) => ({ ...o, widthMm: null }))}
+                    applied={plan.result.leftoversApplied === true}
+                    onApplied={onLeftoversApplied}
+                  />
+                </>
               )}
 
               {plan.calculationStatus === 'not_calculated' && (

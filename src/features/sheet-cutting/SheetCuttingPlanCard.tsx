@@ -1,5 +1,9 @@
 import { ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { ExtraStocksEditor } from '../../leftovers/ExtraStocksEditor'
+import { LeftoverActions } from '../../leftovers/LeftoverActions'
+import { sheetOffcuts, usedFromList } from '../../leftovers/leftovers'
+import { useSettings } from '../../settings/settings'
 import { forwardRef, useRef, useState, type ReactNode } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -9,7 +13,7 @@ import { NumberField } from '../../components/ui/NumberField'
 import { QuickValues } from '../../components/ui/QuickValues'
 import { StatusChip } from '../../components/ui/StatusChip'
 import { Switch } from '../../components/ui/Switch'
-import type { SheetCuttingItem, SheetCuttingPlan } from '../../domain/sheet-cutting/types'
+import type { SheetCuttingItem, SheetCuttingPlan, SheetPlanStock } from '../../domain/sheet-cutting/types'
 import { validateSheetPlan } from '../../domain/sheet-cutting/validation'
 import { DURATION_NORMAL, EASE_EMPHASIZED } from '../../shared/motion'
 import { SheetCuttingResult } from './SheetCuttingResult'
@@ -35,6 +39,10 @@ interface SheetCuttingPlanCardProps {
   /** Premium extras rendered under the material name (saved materials). */
   materialSlot?: ReactNode
   onPasteMeasures?: () => void
+  /** The person cut the plan and the leftover list was updated. */
+  onLeftoversApplied: () => void
+  /** Leftovers to use first and other sizes for this plan. */
+  onUpdateExtraStocks: (stocks: SheetPlanStock[]) => void
   /** Opens the printed report of the whole order. */
   onOpenReport?: () => void
 }
@@ -79,11 +87,14 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
     onRemovePlan,
     materialSlot,
     onPasteMeasures,
+    onUpdateExtraStocks,
+    onLeftoversApplied,
     onOpenReport,
   },
   ref,
 ) {
   const validation = validateSheetPlan(plan)
+  const { settings } = useSettings()
   const calculateLabel = plan.calculationStatus === 'not_calculated' ? 'Calcular plano de chapa' : 'Recalcular plano de chapa'
   const [isCalculating, setIsCalculating] = useState(false)
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
@@ -262,6 +273,14 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                 {validation.planError && planHasData(plan) && <Alert tone="warning">{validation.planError}</Alert>}
               </div>
 
+              <details className="plan-section plan-section--details" open={(plan.extraStocks?.length ?? 0) > 0 || undefined}>
+                <summary className="plan-section__title">
+                  Sobras e outros tamanhos
+                  {(plan.extraStocks?.length ?? 0) > 0 && <span className="plan-section__count">{plan.extraStocks?.length}</span>}
+                </summary>
+                <ExtraStocksEditor kind="sheet" material={plan.materialName} stocks={plan.extraStocks ?? []} onChange={onUpdateExtraStocks} />
+              </details>
+
               <div className="plan-card__actions plan-card__actions--sticky">
                 <Button
                   variant="primary"
@@ -293,6 +312,16 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
                   sheetWidthMm={plan.sheetWidthMm}
                   sheetHeightMm={plan.sheetLengthMm}
                   kerfMm={plan.kerfMm}
+                />
+              )}
+              {plan.calculationStatus === 'calculated' && plan.result && plan.sheetWidthMm && plan.sheetLengthMm && (
+                <LeftoverActions
+                  kind="sheet"
+                  material={plan.materialName}
+                  usedFromList={usedFromList(plan.extraStocks, plan.result.sheets.map((sheet) => sheet.stockId))}
+                  offcuts={sheetOffcuts(plan.result, plan.sheetWidthMm, plan.sheetLengthMm, plan.kerfMm ?? 0, settings.minLeftoverMm)}
+                  applied={plan.result.leftoversApplied === true}
+                  onApplied={onLeftoversApplied}
                 />
               )}
 

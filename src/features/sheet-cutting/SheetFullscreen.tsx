@@ -58,7 +58,9 @@ export function SheetFullscreen({
     return () => window.removeEventListener('keydown', onKey)
   }, [index, groups.length, onClose, onIndexChange])
 
-  const leftoverM2 = Math.max(0, (sheetWidthMm * sheetHeightMm - group.layout.usedAreaMm2) / 1_000_000)
+  const w = group.layout.stockWidthMm ?? sheetWidthMm
+  const h = group.layout.stockHeightMm ?? sheetHeightMm
+  const leftoverM2 = Math.max(0, (w * h - group.layout.usedAreaMm2) / 1_000_000)
 
   return createPortal(
     <div className="sheet-full" role="dialog" aria-modal="true" aria-label={`${sheetLabel(group)} em tela cheia`}>
@@ -88,8 +90,8 @@ export function SheetFullscreen({
       >
         <SheetLayoutView
           key={group.startSheet}
-          sheetWidthMm={sheetWidthMm}
-          sheetHeightMm={sheetHeightMm}
+          sheetWidthMm={w}
+          sheetHeightMm={h}
           placements={group.layout.placements}
           colorMap={colorMap}
           ariaLabel={`Desenho da ${sheetLabel(group).toLowerCase()}`}

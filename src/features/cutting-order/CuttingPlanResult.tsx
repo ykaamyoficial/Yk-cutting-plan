@@ -20,7 +20,14 @@ export function CuttingPlanResult({ materialName, result }: CuttingPlanResultPro
   const colorMap = useMemo(() => buildPieceColorMap(result.bars), [result.bars])
   const visibleBars = result.bars.slice(0, visibleCount)
   const remainingCount = result.bars.length - visibleBars.length
-  const totalStockMm = result.requiredStockCount * result.stockLengthMm
+  const barLength = (bar: (typeof result.bars)[number]) => bar.stockLengthMm ?? result.stockLengthMm
+  const totalStockMm = result.bars.reduce((sum, bar) => sum + barLength(bar), 0)
+  const lengths = new Set(result.bars.map(barLength))
+  const scaleMm = Math.max(...result.bars.map(barLength))
+  const newByLength = new Map<number, number>()
+  for (const bar of result.bars) if (bar.stockKind !== 'leftover') newByLength.set(barLength(bar), (newByLength.get(barLength(bar)) ?? 0) + 1)
+  const newBarsText =
+    newByLength.size > 1 ? [...newByLength].sort((a, b) => b[0] - a[0]).map(([length, count]) => `${count} × ${formatMm(length)}`).join(' + ') : undefined
   const totalPiecesMm = result.bars.reduce((sum, bar) => sum + bar.piecesLengthMm, 0)
   const totalLeftoverMm = result.bars.reduce((sum, bar) => sum + bar.leftoverMm, 0)
   const utilizationPercentage = totalStockMm > 0 ? (totalPiecesMm / totalStockMm) * 100 : 0
@@ -34,12 +41,16 @@ export function CuttingPlanResult({ materialName, result }: CuttingPlanResultPro
         requiredStockCount={result.requiredStockCount}
         stockLengthMm={result.stockLengthMm}
         totalRequestedPieces={result.totalRequestedPieces}
+        usedLeftoverCount={result.usedLeftoverCount}
+        newBarsText={newBarsText}
       />
 
       <p className="plan-result__efficiency">
         Aproveitamento do material: <strong>{formatPercentage(utilizationPercentage)}</strong> · Sobra total:{' '}
         <strong>{formatMm(totalLeftoverMm)}</strong>
       </p>
+
+      {newBarsText && (result.usedLeftoverCount ?? 0) > 0 && <p className="plan-result__efficiency">Barras novas: {newBarsText}</p>}
 
       {result.optimizationStatus === 'best_found' ? (
         <p className="plan-result__note">Foi gerado o melhor plano encontrado dentro do tempo de cálculo.</p>
@@ -53,6 +64,8 @@ export function CuttingPlanResult({ materialName, result }: CuttingPlanResultPro
             key={bar.barNumber}
             bar={bar}
             stockLengthMm={result.stockLengthMm}
+            scaleMm={scaleMm}
+            showLength={lengths.size > 1}
             colorMap={colorMap}
             animationDelaySeconds={index * delayStep}
           />

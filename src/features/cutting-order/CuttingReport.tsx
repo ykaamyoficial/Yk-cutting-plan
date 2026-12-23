@@ -33,6 +33,7 @@ export function CuttingReport({ order }: CuttingReportProps) {
             <p className="report__summary-material">{plan.materialName || 'Material sem nome'}</p>
             <p>
               {plan.result?.requiredStockCount} barras inteiras de {formatMm(plan.result?.stockLengthMm ?? 0)}
+              {(plan.result?.usedLeftoverCount ?? 0) > 0 && ` + ${plan.result?.usedLeftoverCount} sobras`}
             </p>
           </div>
         ))}
@@ -47,6 +48,7 @@ export function CuttingReport({ order }: CuttingReportProps) {
             <p>Comprimento da barra: {formatMm(plan.result?.stockLengthMm ?? 0)}</p>
             <p>Espessura do corte: {formatMm(plan.result?.kerfMm ?? 0)}</p>
             <p>Barras necessárias: {plan.result?.requiredStockCount}</p>
+            {(plan.result?.usedLeftoverCount ?? 0) > 0 && <p>Sobras usadas: {plan.result?.usedLeftoverCount}</p>}
             <p>Peças solicitadas: {plan.result?.totalRequestedPieces}</p>
           </div>
 
@@ -61,7 +63,14 @@ export function CuttingReport({ order }: CuttingReportProps) {
             <tbody>
               {plan.result?.bars.map((bar) => (
                 <tr key={bar.barNumber} className="report__table-row">
-                  <td>{String(bar.barNumber).padStart(2, '0')}</td>
+                  <td>
+                    {String(bar.barNumber).padStart(2, '0')}
+                    {(bar.stockKind === 'leftover' || (bar.stockLengthMm && bar.stockLengthMm !== plan.result?.stockLengthMm)) && (
+                      <div className="report__table-detail">
+                        {bar.stockKind === 'leftover' ? 'Sobra' : 'Barra'} de {formatMm(bar.stockLengthMm ?? 0)}
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <div>{groupedSequenceLabel(bar.pieces)}</div>
                     <div className="report__table-detail">{detailedSequenceLabel(bar.pieces)}</div>

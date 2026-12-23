@@ -46,6 +46,8 @@ export interface SheetPlanStock {
   /** Leftovers always have a count; new sheets leave it empty (as many as needed). */
   quantity: number | null
   kind: SheetStockKind
+  /** The saved leftover this row came from, if any. */
+  sourceId?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -141,6 +143,8 @@ export interface OptimizeSheetCutOutput {
   requiredSheetCount: number
   /** Leftover pieces the plan uses (0 or absent when none). */
   usedLeftoverCount?: number
+  /** True once the person said this plan was cut and the leftover list was updated. */
+  leftoversApplied?: boolean
   /** Proven minimum number of sheets (area and large-piece bounds). */
   lowerBoundSheetCount?: number
   /** proven_minimum when the plan reaches the lower bound. */

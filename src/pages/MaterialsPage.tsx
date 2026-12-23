@@ -6,6 +6,7 @@ import { NumberField } from '../components/ui/NumberField'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { describeMaterial, LOCAL_MATERIAL_LIMIT, useMaterials, type MaterialKind } from '../materials/materials'
 import { IS_PREVIEW } from '../premium/config'
+import { LeftoversPanel } from '../leftovers/LeftoversPanel'
 import { usePremium } from '../premium/premiumState'
 import { PageHeader } from './PageHeader'
 
@@ -160,6 +161,8 @@ export function MaterialsPage() {
           </form>
         </section>
       </div>
+
+      <LeftoversPanel />
 
       {!isCloud && (
         <section className="card panel">

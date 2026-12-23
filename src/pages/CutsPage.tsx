@@ -128,6 +128,8 @@ export function CutsPage({
               onCalculate={() => linear.calculatePlan(plan.id)}
               onRemovePlan={() => linear.removePlan(plan.id)}
               onPasteMeasures={() => requirePremium(() => setPastePlanId(plan.id))}
+              onUpdateExtraStocks={(stocks) => linear.setExtraStocks(plan.id, stocks)}
+              onLeftoversApplied={() => linear.markLeftoversApplied(plan.id)}
               materialSlot={
                 <MaterialPicker
                   kind="linear"
@@ -173,6 +175,8 @@ export function CutsPage({
               onRemovePlan={() => sheet.removePlan(plan.id)}
               onPasteMeasures={() => requirePremium(() => setPastePlanId(plan.id))}
               onOpenReport={() => setIsReportOpen(true)}
+              onUpdateExtraStocks={(stocks) => sheet.setExtraStocks(plan.id, stocks)}
+              onLeftoversApplied={() => sheet.markLeftoversApplied(plan.id)}
               materialSlot={
                 <MaterialPicker
                   kind="sheet"

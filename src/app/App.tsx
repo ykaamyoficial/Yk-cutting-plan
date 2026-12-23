@@ -3,6 +3,7 @@ import { usePersistentState } from '../shared/hooks/usePersistentState'
 import { useCuttingOrder } from '../features/cutting-order/useCuttingOrder'
 import { useSheetCuttingOrder } from '../features/sheet-cutting/useSheetCuttingOrder'
 import { isLocalSavedOrderList, upsertLocalOrder, type LocalSavedOrder } from '../orders/localOrders'
+import { LeftoversProvider } from '../leftovers/LeftoversProvider'
 import { MaterialsProvider } from '../materials/MaterialsProvider'
 import { AccountPage } from '../pages/AccountPage'
 import { CutsPage, type PlanType } from '../pages/CutsPage'
@@ -31,7 +32,9 @@ function App() {
     <SettingsProvider>
       <PremiumProvider onOpenPremium={openPremium}>
         <MaterialsProvider>
-          <AppContent />
+          <LeftoversProvider>
+            <AppContent />
+          </LeftoversProvider>
         </MaterialsProvider>
         <PremiumModal open={isPremiumOpen} onClose={() => setIsPremiumOpen(false)} />
       </PremiumProvider>

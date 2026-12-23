@@ -28,7 +28,7 @@ export interface LayoutGroup {
 const MAX_TOTAL_ANIMATION_DELAY_SECONDS = 0.5
 
 function layoutSignature(layout: OptimizedSheetLayout): string {
-  return layout.placements
+  return `${layout.stockKind ?? 'new'}:${layout.stockWidthMm ?? ''}x${layout.stockHeightMm ?? ''}|` + layout.placements
     .map((p) => `${p.itemId}:${p.xMm}:${p.yMm}:${p.widthMm}:${p.heightMm}`)
     .sort()
     .join('|')
@@ -77,14 +77,25 @@ export function SheetCardHeader({
   sheetHeightMm: number
 }) {
   const used = group.layout.utilizationPercentage
-  const leftoverM2 = Math.max(0, (sheetWidthMm * sheetHeightMm - group.layout.usedAreaMm2) / 1_000_000)
+  const w = group.layout.stockWidthMm ?? sheetWidthMm
+  const h = group.layout.stockHeightMm ?? sheetHeightMm
+  const isLeftover = group.layout.stockKind === 'leftover'
+  const otherSize = w !== sheetWidthMm || h !== sheetHeightMm
+  const leftoverM2 = Math.max(0, (w * h - group.layout.usedAreaMm2) / 1_000_000)
+  const name = isLeftover ? 'SOBRA' : 'CHAPA'
   return (
     <div className="sheet-layout-card__header">
       <div className="sheet-layout-card__heading">
         <span className="sheet-layout-card__title">
           {group.startSheet === group.endSheet
-            ? `CHAPA ${String(group.startSheet).padStart(2, '0')}`
-            : `CHAPAS ${group.startSheet} A ${group.endSheet}`}
+            ? `${name} ${String(group.startSheet).padStart(2, '0')}`
+            : `${name}S ${group.startSheet} A ${group.endSheet}`}
+          {(isLeftover || otherSize) && (
+            <span className="sheet-layout-card__size">
+              {' '}
+              · {w} × {h} mm
+            </span>
+          )}
         </span>
         <span className="sheet-layout-card__usage">{formatPercentage(used)} aproveitado</span>
       </div>
@@ -127,7 +138,15 @@ export function SheetCuttingResult({
   }
 
   const group = groups[current]
-  const sheetLabel = (g: LayoutGroup) => (g.startSheet === g.endSheet ? `Chapa ${g.startSheet}` : `Chapas ${g.startSheet} a ${g.endSheet}`)
+  const sheetLabel = (g: LayoutGroup) => {
+    const name = g.layout.stockKind === 'leftover' ? 'Sobra' : 'Chapa'
+    return g.startSheet === g.endSheet ? `${name} ${g.startSheet}` : `${name}s ${g.startSheet} a ${g.endSheet}`
+  }
+  const leftoversUsed = result.usedLeftoverCount ?? 0
+  const sizes = new Set(
+    result.sheets.filter((sheet) => sheet.stockKind !== 'leftover').map((sheet) => `${sheet.stockWidthMm ?? sheetWidthMm}x${sheet.stockHeightMm ?? sheetHeightMm}`),
+  )
+  const mixedNew = result.sheets.some((sheet) => sheet.stockKind !== 'leftover' && (sheet.stockWidthMm ?? sheetWidthMm) !== sheetWidthMm)
 
   return (
     <div className="plan-result">
@@ -137,9 +156,16 @@ export function SheetCuttingResult({
             {result.requiredSheetCount}
           </span>
           <span className="result-hero__what">
-            {result.requiredSheetCount === 1 ? 'chapa inteira' : 'chapas inteiras'}
+            {leftoversUsed > 0 || mixedNew
+              ? result.requiredSheetCount === 1
+                ? 'chapa nova'
+                : 'chapas novas'
+              : result.requiredSheetCount === 1
+                ? 'chapa inteira'
+                : 'chapas inteiras'}
             <small>
-              {materialName || 'Material sem nome'} · {sheetWidthMm} × {sheetHeightMm} mm
+              {materialName || 'Material sem nome'} · {sizes.size > 1 ? 'vários tamanhos' : `${sheetWidthMm} × ${sheetHeightMm} mm`}
+              {leftoversUsed > 0 && ` · mais ${leftoversUsed} ${leftoversUsed === 1 ? 'sobra' : 'sobras'}`}
             </small>
           </span>
         </div>
@@ -175,8 +201,7 @@ export function SheetCuttingResult({
         <div className="sheet-nav__label">
           <strong>{group ? sheetLabel(group) : ''}</strong>
           <span>
-            {result.requiredSheetCount} {result.requiredSheetCount === 1 ? 'chapa' : 'chapas'}
-            {groups.length > 1 ? ` · desenho ${current + 1} de ${groups.length}` : ''}
+            {groups.length > 1 ? `Desenho ${current + 1} de ${groups.length}` : 'Único desenho'}
           </span>
         </div>
         <IconButton
@@ -196,8 +221,8 @@ export function SheetCuttingResult({
             )}
             <div className="sheet-layout-card__drawing" onClick={() => setFullscreen(index)}>
               <SheetLayoutView
-                sheetWidthMm={sheetWidthMm}
-                sheetHeightMm={sheetHeightMm}
+                sheetWidthMm={g.layout.stockWidthMm ?? sheetWidthMm}
+                sheetHeightMm={g.layout.stockHeightMm ?? sheetHeightMm}
                 placements={g.layout.placements}
                 colorMap={colorMap}
                 ariaLabel={`Desenho da ${sheetLabel(g).toLowerCase()}. Toque para abrir em tela cheia.`}

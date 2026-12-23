@@ -1,9 +1,16 @@
 import { runSheetCut } from '../../workers/runCutting'
 import { validateSheetPlan } from '../../domain/sheet-cutting/validation'
-import type { SheetCutItem, SheetCuttingItem, SheetCuttingOrder, SheetCuttingPlan } from '../../domain/sheet-cutting/types'
+import type { SheetCutItem, SheetCuttingItem, SheetCuttingOrder, SheetCuttingPlan, SheetPlanStock, SheetStockOption } from '../../domain/sheet-cutting/types'
 import { createId } from '../../shared/utils/id'
 import { isOrderLike, usePersistentState } from '../../shared/hooks/usePersistentState'
 import { readSettings } from '../../settings/settings'
+
+/** The typed sizes that are complete (both sides, and a count for leftovers). */
+function validSheetStocks(stocks: SheetPlanStock[] | undefined): SheetStockOption[] {
+  return (stocks ?? [])
+    .filter((s) => (s.widthMm ?? 0) > 0 && (s.lengthMm ?? 0) > 0 && (s.kind === 'new' || (s.quantity ?? 0) > 0))
+    .map((s) => ({ id: s.id, widthMm: s.widthMm as number, heightMm: s.lengthMm as number, quantity: s.kind === 'new' ? null : s.quantity, kind: s.kind }))
+}
 
 /** Merges rows that share the same width×height into one measure with a summed quantity, same as the linear module's item normalization. */
 function normalizeItems(
@@ -83,6 +90,11 @@ export function useSheetCuttingOrder() {
 
   function setKerf(planId: string, kerfMm: number | null) {
     updatePlan(planId, (plan) => invalidateIfCalculated({ ...plan, kerfMm }))
+  }
+
+  /** Other sheet sizes and leftovers for the plan. */
+  function setExtraStocks(planId: string, extraStocks: SheetPlanStock[]) {
+    updatePlan(planId, (plan) => invalidateIfCalculated({ ...plan, extraStocks }))
   }
 
   function setEdgeMargin(planId: string, edgeMarginMm: number | null) {
@@ -165,6 +177,7 @@ export function useSheetCuttingOrder() {
         sheetHeightMm: plan.sheetLengthMm as number,
         kerfMm: plan.kerfMm as number,
         edgeMarginMm: plan.edgeMarginMm ?? 0,
+        extraStocks: validSheetStocks(plan.extraStocks),
         items: normalizeItems(
           validItems.map((item) => ({
             widthMm: item.widthMm as number,
@@ -176,9 +189,9 @@ export function useSheetCuttingOrder() {
       })
 
       // The search runs in the background: if the plan was edited meanwhile, the result is out of date.
-      const snapshot = JSON.stringify([plan.sheetWidthMm, plan.sheetLengthMm, plan.kerfMm, plan.edgeMarginMm ?? 0, plan.allowRotation, plan.items])
+      const snapshot = JSON.stringify([plan.sheetWidthMm, plan.sheetLengthMm, plan.kerfMm, plan.edgeMarginMm ?? 0, plan.allowRotation, plan.items, plan.extraStocks ?? []])
       updatePlan(planId, (current) =>
-        JSON.stringify([current.sheetWidthMm, current.sheetLengthMm, current.kerfMm, current.edgeMarginMm ?? 0, current.allowRotation, current.items]) ===
+        JSON.stringify([current.sheetWidthMm, current.sheetLengthMm, current.kerfMm, current.edgeMarginMm ?? 0, current.allowRotation, current.items, current.extraStocks ?? []]) ===
         snapshot
           ? { ...current, result: output, calculationStatus: 'calculated' }
           : { ...current, result: output, calculationStatus: 'changed' },
@@ -189,13 +202,20 @@ export function useSheetCuttingOrder() {
     }
   }
 
+  /** Records that the plan was cut and the leftover list was updated (so it isn't done twice). */
+  function markLeftoversApplied(planId: string) {
+    updatePlan(planId, (plan) => (plan.result ? { ...plan, result: { ...plan.result, leftoversApplied: true } } : plan))
+  }
+
   return {
     order,
+    markLeftoversApplied,
     setMaterialName,
     setSheetWidth,
     setSheetLength,
     setKerf,
     setEdgeMargin,
+    setExtraStocks,
     setAllowRotation,
     addItem,
     updateItem,

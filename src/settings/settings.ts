@@ -15,6 +15,8 @@ export interface Settings {
   /** Shown at the top of every report. */
   companyName: string
   theme: ThemePreference
+  /** Shortest leftover worth keeping, in mm (for sheets: the shorter side). */
+  minLeftoverMm: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultAllowRotation: true,
   companyName: '',
   theme: 'auto',
+  minLeftoverMm: 300,
 }
 
 export const SETTINGS_STORAGE_KEY = 'plano-de-corte:v1:settings'
@@ -46,6 +49,10 @@ export function normalizeSettings(value: unknown): Settings {
     defaultAllowRotation: typeof stored.defaultAllowRotation === 'boolean' ? stored.defaultAllowRotation : true,
     companyName: typeof stored.companyName === 'string' ? stored.companyName.slice(0, 80) : '',
     theme: stored.theme === 'light' || stored.theme === 'dark' || stored.theme === 'auto' ? stored.theme : 'auto',
+    minLeftoverMm:
+      typeof stored.minLeftoverMm === 'number' && Number.isInteger(stored.minLeftoverMm) && stored.minLeftoverMm > 0
+        ? stored.minLeftoverMm
+        : 300,
   }
 }
 

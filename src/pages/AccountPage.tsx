@@ -169,6 +169,15 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
             onChange={(value) => updateSettings({ defaultSheetEdgeMarginMm: value })}
             min={0}
           />
+          <NumberField
+            id="min-leftover"
+            label="Sobra mínima para guardar"
+            unit="mm"
+            placeholder="300"
+            value={settings.minLeftoverMm}
+            onChange={(value) => updateSettings({ minLeftoverMm: value !== null && value > 0 ? Math.round(value) : 300 })}
+            min={1}
+          />
         </div>
         <Switch
           id="default-rotation"

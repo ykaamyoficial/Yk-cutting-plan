@@ -1,12 +1,19 @@
 import { runLinearCut } from '../../workers/runCutting'
 import { validatePlan } from '../../domain/cutting/validation'
-import type { CuttingItem, CuttingOrder, CuttingPlan, CuttingPlanResult } from '../../domain/cutting/types'
+import type { CuttingItem, CuttingOrder, CuttingPlan, CuttingPlanResult, PlanStock, StockOption } from '../../domain/cutting/types'
 import { createId } from '../../shared/utils/id'
 import { isOrderLike, usePersistentState } from '../../shared/hooks/usePersistentState'
 import { readSettings } from '../../settings/settings'
 
 function createEmptyItem(): CuttingItem {
   return { id: createId(), lengthMm: null, quantity: null }
+}
+
+/** The typed sizes that are complete (a length, and a count for leftovers). */
+function validStocks(stocks: PlanStock[] | undefined): StockOption[] {
+  return (stocks ?? [])
+    .filter((stock) => stock.lengthMm !== null && stock.lengthMm > 0 && (stock.kind === 'new' || (stock.quantity ?? 0) > 0))
+    .map((stock) => ({ id: stock.id, lengthMm: stock.lengthMm as number, quantity: stock.kind === 'new' ? null : stock.quantity, kind: stock.kind }))
 }
 
 function createEmptyPlan(): CuttingPlan {
@@ -61,6 +68,11 @@ export function useCuttingOrder() {
 
   function setKerf(planId: string, kerfMm: number | null) {
     updatePlan(planId, (plan) => invalidateIfCalculated({ ...plan, kerfMm }))
+  }
+
+  /** Other bar lengths and leftovers for the plan. */
+  function setExtraStocks(planId: string, extraStocks: PlanStock[]) {
+    updatePlan(planId, (plan) => invalidateIfCalculated({ ...plan, extraStocks }))
   }
 
   function addItem(planId: string): string {
@@ -137,6 +149,7 @@ export function useCuttingOrder() {
       const output = await runLinearCut({
         stockLengthMm: plan.stockLengthMm as number,
         kerfMm: plan.kerfMm as number,
+        extraStocks: validStocks(plan.extraStocks),
         items: validItems.map((item) => ({
           lengthMm: item.lengthMm as number,
           quantity: item.quantity as number,
@@ -147,6 +160,7 @@ export function useCuttingOrder() {
         stockLengthMm: plan.stockLengthMm as number,
         kerfMm: plan.kerfMm as number,
         requiredStockCount: output.requiredStockCount,
+        usedLeftoverCount: output.usedLeftoverCount,
         totalRequestedPieces,
         bars: output.bars,
         optimizationStatus: output.optimizationStatus,
@@ -154,9 +168,9 @@ export function useCuttingOrder() {
       }
 
       // The search runs in the background: if the plan was edited meanwhile, the result is out of date.
-      const snapshot = JSON.stringify([plan.stockLengthMm, plan.kerfMm, plan.items])
+      const snapshot = JSON.stringify([plan.stockLengthMm, plan.kerfMm, plan.items, plan.extraStocks ?? []])
       updatePlan(planId, (current) =>
-        JSON.stringify([current.stockLengthMm, current.kerfMm, current.items]) === snapshot
+        JSON.stringify([current.stockLengthMm, current.kerfMm, current.items, current.extraStocks ?? []]) === snapshot
           ? { ...current, result, calculationStatus: 'calculated' }
           : { ...current, result, calculationStatus: 'changed' },
       )
@@ -166,12 +180,19 @@ export function useCuttingOrder() {
     }
   }
 
+  /** Records that the plan was cut and the leftover list was updated (so it isn't done twice). */
+  function markLeftoversApplied(planId: string) {
+    updatePlan(planId, (plan) => (plan.result ? { ...plan, result: { ...plan.result, leftoversApplied: true } } : plan))
+  }
+
   return {
     order,
+    markLeftoversApplied,
     setOrderName,
     setMaterialName,
     setStockLength,
     setKerf,
+    setExtraStocks,
     addItem,
     updateItem,
     removeItem,

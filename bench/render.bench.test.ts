@@ -23,7 +23,7 @@ it('renders', () => {
   const cases = JSON.parse(readFileSync(process.env.CASES!, 'utf8')) as any[]
   for (const name of process.env.NAMES!.split(',')) {
     const c = cases.find((x) => x.name === name)
-    const out = optimizeSheetCut({ sheetWidthMm: c.sheet[0], sheetHeightMm: c.sheet[1], kerfMm: c.kerf, edgeMarginMm: Number(process.env.MARGIN ?? 0), timeLimitMs: 300,
+    const out = optimizeSheetCut({ sheetWidthMm: c.sheet[0], sheetHeightMm: c.sheet[1], kerfMm: c.kerf, edgeMarginMm: Number(process.env.MARGIN ?? c.edgeMargin ?? 0), timeLimitMs: 300,
       items: c.items.map(([w, h, q]: number[], i: number) => ({ id: `m${i}`, widthMm: w, heightMm: h, quantity: q, allowRotation: c.rotation })) })
     const colorMap = buildColorMapByKey(out.items, (item) => item.itemId)
     out.sheets.slice(0, Number(process.env.SHEETS ?? 2)).forEach((sheet, index) => {

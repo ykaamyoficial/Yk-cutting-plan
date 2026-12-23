@@ -4,7 +4,7 @@ import { compareLayoutScores, scoreLayout, type LayoutScore } from './layoutScor
 import { HEURISTICS, packAllPieces, type Heuristic, type WorkingSheet } from './maxRects'
 import { SORT_STRATEGY_NAMES, sortPieces, type SheetSortStrategyName } from './pieceSortStrategies'
 import { validateSheetCutResult } from './resultValidator'
-import { measureOrder, stripPlan } from './stripPacking'
+import { finiteBestStripPlan, isGuillotine, measureOrder, stripPlan } from './stripPacking'
 import type {
   ExpandedSheetPiece,
   OptimizeSheetCutInput,
@@ -264,6 +264,12 @@ function optimizeCore(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
   }
   stripRound(false)
   stripRound(true)
+  for (const transpose of [false, true]) {
+    if (clock() > deadline) break
+    const sheets = finiteBestStripPlan(pieces, geometry, null, transpose, Math.min(deadline, clock() + (deadline - startTime) / 8), clock)
+    take(sheets)
+    if (sheets.length > bound) take(eliminateSheets(sheets, piecesByInstanceId, kerfMm, 4))
+  }
 
   // 3. Randomised restarts, until the plan reaches the lower bound, the time runs out,
   //    or new tries have stopped helping (no sheet saved for a third of the time).
@@ -293,8 +299,20 @@ function optimizeCore(input: OptimizeSheetCutInput): OptimizeSheetCutOutput {
     take(eliminateSheets(packed, piecesByInstanceId, kerfMm, 4))
   }
 
+  // Polish: a sheet that needs stopped cuts is laid out again in straight rows or
+  // columns, with the same pieces, when they still fit on one sheet.
+  const polished = (bestSheets as unknown as WorkingSheet[]).map((sheet) => {
+    if (isGuillotine(sheet.placements, kerfMm)) return sheet
+    const sheetPieces = sheet.placements.map((placement) => piecesByInstanceId.get(placement.instanceId)!)
+    for (const transpose of [false, true]) {
+      const { sheets } = stripPlan(sheetPieces, geometry, null, transpose)
+      if (sheets.length === 1 && isGuillotine(sheets[0]!.placements, kerfMm)) return sheets[0]!
+    }
+    return sheet
+  })
+
   // Fullest sheets first, so the leftover ends up on the last sheet.
-  const finalSheets = [...(bestSheets as unknown as WorkingSheet[])].sort(
+  const finalSheets = [...polished].sort(
     (a, b) =>
       b.placements.reduce((sum, p) => sum + p.widthMm * p.heightMm, 0) - a.placements.reduce((sum, p) => sum + p.widthMm * p.heightMm, 0),
   )

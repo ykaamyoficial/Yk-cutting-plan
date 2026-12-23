@@ -1,7 +1,8 @@
 /**
  * Duplicated from domain/cutting/types.ts on purpose: the two cutting
- * modules stay fully isolated (see project docs), so this module never
- * imports from domain/cutting.
+ * modules stay isolated (only the generic one-dimensional solver in
+ * domain/cutting/engine.ts is shared, for strips of sheets), and this module imports
+ * nothing else from domain/cutting.
  */
 export type CalculationStatus = 'not_calculated' | 'calculated' | 'changed' | 'error'
 

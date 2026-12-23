@@ -2,6 +2,7 @@ import { rectanglesIntersect, splitFreeRectangle } from './freeRectangleSplitter
 import { tryPlaceInExistingSheets, type WorkingSheet } from './maxRects'
 import { pruneFreeRectangles } from './pruneFreeRectangles'
 import type { ExpandedSheetPiece, FreeRectangle, SheetPiecePlacement } from './types'
+import { solveLinear } from '../cutting/engine'
 
 /**
  * Sheets in straight rows (or columns), the way a panel saw cuts them: the sheet is cut
@@ -141,6 +142,35 @@ function fillStrip(
   return { height: h, parts: [...parts.values()], value: best[cap] as number }
 }
 
+/** Quick estimate for every strip height (tallest pieces first); returns the best few heights. */
+function shortlistHeights(
+  view: readonly MeasureType[],
+  counts: readonly number[],
+  prices: readonly number[],
+  kerf: number,
+  heights: ReadonlySet<number>,
+  SW: number,
+  keep: number,
+): number[] {
+  const estimates = [...heights].map((h) => {
+    let width = 0
+    let area = 0
+    const fitting = view
+      .map((type, t) => ({ t, o: orientationFor(type, kerf, h, SW) }))
+      .filter((entry) => entry.o && (counts[entry.t] as number) > 0 && entry.o[1] >= 0.6 * h)
+      .sort((a, b) => b.o![1] - a.o![1] || b.o![0] - a.o![0])
+    for (const { t, o } of fitting) {
+      const [w, oh] = o!
+      const copies = Math.min(counts[t] as number, Math.floor((SW - width) / w))
+      width += copies * w
+      area += copies * w * oh * (prices[t] as number)
+    }
+    return { h, score: area / (SW * h) }
+  })
+  estimates.sort((a, b) => b.score - a.score)
+  return estimates.slice(0, keep).map((entry) => entry.h)
+}
+
 /** One sheet in strips; returns the sheet and how many pieces of each measure it used. */
 function buildStripSheet(
   types: readonly MeasureType[],
@@ -172,24 +202,7 @@ function buildStripSheet(
       }
     })
     if (heights.size === 0) break
-    // Quick estimate for every height (tallest pieces first), then the exact knapsack on the best few.
-    const estimates = [...heights].map((h) => {
-      let width = 0
-      let area = 0
-      const fitting = view
-        .map((type, t) => ({ t, o: orientationFor(type, kerf, h, SW) }))
-        .filter((entry) => entry.o && (counts[entry.t] as number) > 0 && entry.o[1] >= 0.6 * h)
-        .sort((a, b) => b.o![1] - a.o![1] || b.o![0] - a.o![0])
-      for (const { t, o } of fitting) {
-        const [w, oh] = o!
-        const copies = Math.min(counts[t] as number, Math.floor((SW - width) / w))
-        width += copies * w
-        area += copies * w * oh * (prices[t] as number)
-      }
-      return { h, score: area / (SW * h) }
-    })
-    estimates.sort((a, b) => b.score - a.score)
-    const shortlist = estimates.slice(0, slow() ? 1 : 4).map((entry) => entry.h)
+    const shortlist = shortlistHeights(view, counts, prices, kerf, heights, SW, slow() ? 1 : 4)
     let best: StripChoice | null = null
     let bestScore = 0
     for (const h of shortlist) {
@@ -315,4 +328,120 @@ export function isGuillotine(placements: readonly SheetPiecePlacement[], kerfMm:
     return false
   }
   return check(rects)
+}
+
+/**
+ * Finite best strip (after Berkey and Wang; Lodi, Martello and Vigo): first the whole order
+ * is cut into strips across the sheet width, each the strip that wastes least; then the
+ * strips are put on sheets as a one-dimensional problem on their heights, filling each
+ * sheet with the set of strips that leaves the least height unused (subset-sum). Unlike
+ * sheet-by-sheet strips, strips from anywhere in the order can share a sheet.
+ */
+export function finiteBestStripPlan(
+  pieces: readonly ExpandedSheetPiece[],
+  geometry: SheetGeometry,
+  prices: readonly number[] | null,
+  transpose: boolean,
+  deadline = Infinity,
+  now: () => number = () => Date.now(),
+): WorkingSheet[] {
+  const types = groupTypes(pieces)
+  const counts = types.map((type) => type.pieces.length)
+  const used = types.map(() => 0)
+  const price = prices ?? types.map(() => 1)
+  const kerf = geometry.kerfMm
+  const SW = (transpose ? geometry.sheetHeightMm : geometry.sheetWidthMm) + kerf
+  const SH = (transpose ? geometry.sheetWidthMm : geometry.sheetHeightMm) + kerf
+  const view = transpose ? types.map((t) => ({ ...t, widthMm: t.heightMm, heightMm: t.widthMm })) : types
+
+  // 1. Strips.
+  const strips: Array<{ height: number; pieces: Array<{ piece: ExpandedSheetPiece; x: number; w: number; h: number }> }> = []
+  while (counts.some((count) => count > 0)) {
+    const heights = new Set<number>()
+    view.forEach((type, t) => {
+      if ((counts[t] as number) <= 0) return
+      for (const [w, h] of [
+        [type.widthMm + kerf, type.heightMm + kerf],
+        ...(type.allowRotation ? [[type.heightMm + kerf, type.widthMm + kerf]] : []),
+      ] as Array<[number, number]>) {
+        if (h <= SH && w <= SW) heights.add(h)
+      }
+    })
+    let best: StripChoice | null = null
+    let bestScore = -1
+    for (const h of shortlistHeights(view, counts, price, kerf, heights, SW, now() > deadline ? 2 : 12)) {
+      const strip = fillStrip(view, counts, price, kerf, h, SW)
+      if (strip.parts.length === 0) continue
+      const score = strip.value / (SW * h)
+      if (score > bestScore + 1e-12 || (Math.abs(score - bestScore) <= 1e-12 && best && strip.value > best.value)) {
+        bestScore = score
+        best = strip
+      }
+    }
+    if (!best) throw new Error('sheet_cut_piece_does_not_fit')
+    let x = 0
+    const placed: Array<{ piece: ExpandedSheetPiece; x: number; w: number; h: number }> = []
+    for (const [t, count, rotated] of best.parts) {
+      const type = view[t] as MeasureType
+      const w = (rotated ? type.heightMm : type.widthMm) + kerf
+      const h = rotated ? type.widthMm : type.heightMm
+      for (let i = 0; i < count; i++) {
+        const piece = (types[t] as MeasureType).pieces[used[t] as number] as ExpandedSheetPiece
+        used[t] = (used[t] as number) + 1
+        counts[t] = (counts[t] as number) - 1
+        placed.push({ piece, x, w: w - kerf, h })
+        x += w
+      }
+    }
+    strips.push({ height: best.height, pieces: placed })
+  }
+
+  // 2. Strips on sheets: a one-dimensional problem on their heights, solved with the bar
+  //    engine (column generation, value correction, exact search), the only part the two
+  //    cutting modules share. Identical strips are grouped into one kind.
+  const groups = new Map<string, number[]>()
+  strips.forEach((strip, index) => {
+    const key = `${strip.height}|${strip.pieces.map((p) => `${p.piece.itemId}:${p.w}`).join(',')}`
+    const list = groups.get(key) ?? []
+    list.push(index)
+    groups.set(key, list)
+  })
+  const kinds = [...groups.values()]
+  const kindHeight = kinds.map((list) => (strips[list[0] as number] as (typeof strips)[number]).height)
+  const solved = solveLinear({
+    weights: kindHeight,
+    demands: kinds.map((list) => list.length),
+    capacity: SH,
+    deadline: Math.max(deadline, now() + 30),
+    now,
+  })
+  const bestBins = solved.bins
+  const nextOfKind = kinds.map(() => 0)
+  const sheets: WorkingSheet[] = []
+  for (const bin of bestBins as number[][]) {
+    const chosen = bin.map((kind) => {
+      const index = (kinds[kind] as number[])[nextOfKind[kind] as number] as number
+      nextOfKind[kind] = (nextOfKind[kind] as number) + 1
+      return index
+    })
+    const placements: SheetPiecePlacement[] = []
+    let y = 0
+    for (const index of chosen.sort((a, b) => (strips[b] as (typeof strips)[number]).height - (strips[a] as (typeof strips)[number]).height)) {
+      const strip = strips[index] as (typeof strips)[number]
+      for (const { piece, x, w, h } of strip.pieces) {
+        const real = transpose ? { xMm: y, yMm: x, widthMm: h, heightMm: w } : { xMm: x, yMm: y, widthMm: w, heightMm: h }
+        placements.push({
+          instanceId: piece.instanceId,
+          itemId: piece.itemId,
+          ...real,
+          originalWidthMm: piece.originalWidthMm,
+          originalHeightMm: piece.originalHeightMm,
+          rotated: piece.widthMm !== piece.heightMm && real.widthMm !== piece.widthMm,
+        })
+      }
+      y += strip.height
+    }
+    sheets.push({ placements, freeRects: rebuildFreeRects(placements, geometry) })
+  }
+  return sheets
 }

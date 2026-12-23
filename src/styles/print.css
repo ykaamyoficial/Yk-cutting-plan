@@ -150,4 +150,10 @@
   .sheet-layout-view__piece {
     stroke: #000000;
   }
+
+  .sheet-layout-view,
+  .sheet-layout-numbers__swatch {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }

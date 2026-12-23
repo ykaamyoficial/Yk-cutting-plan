@@ -1079,6 +1079,38 @@
   margin-bottom: 10px;
 }
 
+.sheet-layout-numbers {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px auto 0;
+  padding: 0;
+  max-width: 420px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.sheet-layout-numbers li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sheet-layout-numbers__swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 6px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+}
+
 .sheet-layout-legend {
   display: flex;
   align-items: center;

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { optimizeSheetCut } from '../domain/sheet-cutting/optimizeSheetCut'
 import { SheetCuttingResult } from '../features/sheet-cutting/SheetCuttingResult'
 import { SheetLayoutView } from '../features/sheet-cutting/SheetLayoutView'
+import { planLabels } from '../features/sheet-cutting/sheetLabels'
+import { buildColorMapByKey } from '../shared/pieceColors'
 
 describe('sheet result drawing', () => {
   const result = optimizeSheetCut({
@@ -51,5 +53,32 @@ describe('sheet result drawing', () => {
     )
     const labels = [...container.querySelectorAll('.sheet-layout-view__label')].map((node) => node.textContent)
     expect(labels).toEqual(['700 × 597 ↻', '287 × 538'])
+  })
+})
+
+describe('naming every piece on the sheet drawing', () => {
+  const piece = (id: string, x: number, y: number, w: number, h: number) => ({
+    instanceId: id, itemId: id.split('#')[0]!, xMm: x, yMm: y, widthMm: w, heightMm: h, originalWidthMm: w, originalHeightMm: h, rotated: false,
+  })
+
+  it('writes the measure across, then upright, then as a number listed under the drawing', () => {
+    const placements = [piece('a#0', 0, 0, 900, 600), piece('b#0', 900, 0, 140, 650), piece('c#0', 1050, 0, 60, 90), piece('c#1', 1050, 100, 60, 90)]
+    const { labels, numbered } = planLabels(placements, 1200, 3000)
+    expect(labels.map((label) => label.mode)).toEqual(['horizontal', 'vertical', 'number', 'number'])
+    expect(numbered).toEqual([{ number: 1, measure: '60 × 90', itemId: 'c' }])
+
+    const { container } = render(
+      <SheetLayoutView sheetWidthMm={1200} sheetHeightMm={3000} placements={placements} colorMap={new Map()} ariaLabel="chapa" animate={false} />,
+    )
+    const shown = [...container.querySelectorAll('.sheet-layout-view__label')]
+    expect(shown).toHaveLength(placements.length)
+    expect(shown[1]!.getAttribute('transform')).toMatch(/rotate\(-90/)
+    expect(container.querySelector('.sheet-layout-numbers')!.textContent).toMatch(/1\s*60 × 90 mm/)
+  })
+
+  it('gives every measure of a plan its own color, even past the eight theme colors', () => {
+    const colors = buildColorMapByKey(Array.from({ length: 25 }, (_, i) => `m${i}`), (key) => key)
+    expect(new Set(colors.values()).size).toBe(25)
+    for (const color of colors.values()) expect(color).toMatch(/^(var\(--piece-color-\d\)|#[0-9a-f]{6})$/)
   })
 })

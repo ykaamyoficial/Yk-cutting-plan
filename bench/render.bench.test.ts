@@ -5,6 +5,7 @@ import { it } from 'vitest'
 import { optimizeSheetCut } from '../src/domain/sheet-cutting/optimizeSheetCut'
 import { SheetLayoutView } from '../src/features/sheet-cutting/SheetLayoutView'
 import { buildColorMapByKey } from '../src/shared/pieceColors'
+import { planLabels } from '../src/features/sheet-cutting/sheetLabels'
 
 // Renders sheet drawings to SVG files with the CSS variables resolved, for looking at them as images.
 const vars: Record<string, string> = {}
@@ -28,8 +29,16 @@ it('renders', () => {
     out.sheets.slice(0, Number(process.env.SHEETS ?? 2)).forEach((sheet, index) => {
       let svg = renderToStaticMarkup(createElement(SheetLayoutView, { sheetWidthMm: c.sheet[0], sheetHeightMm: c.sheet[1], kerfMm: c.kerf,
         placements: sheet.placements, colorMap, ariaLabel: "x", animate: false, edgeMarginMm: out.edgeMarginMm, utilizationPercentage: sheet.utilizationPercentage } as any))
-      svg = resolve(svg).replace(/^<svg/, `<svg xmlns="http://www.w3.org/2000/svg" width="${process.env.PX ?? 360}" height="${Math.round((Number(process.env.PX ?? 360) * c.sheet[1]) / c.sheet[0])}"`)
-      svg = svg.replace(/>/, `><style>${svgRules} text{font-family:DejaVu Sans,sans-serif}</style>`)
+      svg = resolve(svg.slice(0, svg.indexOf('</svg>') + 6))
+      const px = Number(process.env.PX ?? 360)
+      const drawH = Math.round((px * c.sheet[1]) / c.sheet[0])
+      const { numbered } = planLabels(sheet.placements, c.sheet[0], c.sheet[1])
+      const rows = numbered.map((n, i) => {
+        const y = drawH + 12 + i * 26
+        return `<rect x="4" y="${y}" width="22" height="22" rx="5" fill="${resolve(colorMap.get(n.itemId)!)}"/><text x="15" y="${y + 16}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${n.number}</text><text x="34" y="${y + 16}" font-size="13">${n.measure} mm</text>`
+      }).join('')
+      svg = svg.replace(/^<svg/, `<svg width="${px}" height="${drawH}"`)
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${drawH + 16 + numbered.length * 26}"><style>${svgRules} text{font-family:DejaVu Sans,sans-serif}</style>${svg}${rows}</svg>`
       writeFileSync(`/home/user/render/${name}-${index + 1}.svg`, svg)
     })
   }

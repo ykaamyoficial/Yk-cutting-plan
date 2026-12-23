@@ -151,7 +151,7 @@
   border-radius: 13px;
   background: var(--field-background, rgba(255, 255, 255, 0.94));
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: 16px;
   outline: none;
   transition:
     border-color var(--duration-fast) var(--ease-standard),
@@ -1459,17 +1459,44 @@
 /* ——— Redesign: compact order bar, folded sheet setup, sticky calculate, result at a glance ——— */
 
 .order-bar {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'label label label'
+    'field save new';
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 16px;
 }
 
 .order-bar__field {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: contents;
+}
+
+.order-bar__label {
+  grid-area: label;
+}
+
+.order-bar__field .form-control {
+  grid-area: field;
+}
+
+.order-bar__save {
+  grid-area: save;
+}
+
+.order-bar__new {
+  grid-area: new;
+}
+
+.order-bar .btn {
+  min-height: 50px;
+  height: 50px;
+}
+
+.item-row--sheet .form-control {
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .order-bar__label {
@@ -1492,7 +1519,7 @@
 .order-bar__status {
   font-size: 13px;
   color: var(--success);
-  margin: 6px 2px 0;
+  margin: -8px 2px 12px;
 }
 
 @media (max-width: 420px) {

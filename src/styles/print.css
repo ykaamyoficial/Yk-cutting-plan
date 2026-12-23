@@ -105,6 +105,12 @@
     background: #ffffff;
   }
 
+  /* While a report is open, the app behind it takes no room on paper:
+     otherwise its height adds blank pages after the report or the labels. */
+  body:has(.report-modal) > #root {
+    display: none;
+  }
+
   .modal-overlay {
     position: static;
     background: none;

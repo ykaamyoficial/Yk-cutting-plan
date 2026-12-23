@@ -108,7 +108,9 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
           <p className="panel__hint">
             {premium.isPremium
               ? 'Ordens e materiais na nuvem e colar do Excel estão liberados.'
-              : `O Premium custa ${PREMIUM_PRICE_LABEL} e leva suas ordens e materiais para a nuvem, além de colar as medidas do Excel.`}
+              : premium.configured
+                ? `O Premium custa ${PREMIUM_PRICE_LABEL} e leva suas ordens e materiais para a nuvem, além de colar as medidas do Excel.`
+                : 'O Premium está chegando: ordens e materiais na nuvem, lista de sobras, colar do Excel e orçamento com a sua empresa.'}
           </p>
           <div className="panel__actions">
             <Button variant={premium.isPremium ? 'secondary' : 'primary'} icon={<Crown size={16} />} onClick={premium.openPremium}>

@@ -78,7 +78,7 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
             </ul>
           </div>
           <div className="premium-plan premium-plan--highlight">
-            <p className="premium-plan__name">Premium · {PREMIUM_PRICE_LABEL}</p>
+            <p className="premium-plan__name">{premium.configured ? `Premium · ${PREMIUM_PRICE_LABEL}` : 'Premium · em breve'}</p>
             <ul>
               {PREMIUM_FEATURES.map((feature) => (
                 <li key={feature}>

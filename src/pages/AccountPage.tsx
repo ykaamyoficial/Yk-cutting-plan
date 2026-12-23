@@ -1,3 +1,4 @@
+import { saveFile } from '../shared/saveFile'
 import { Crown, Download, LogOut, Mail, Trash2, Upload, UserRound } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '../components/ui/Button'
@@ -32,22 +33,14 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
   const [dataMessage, setDataMessage] = useState<string | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
 
-  function handleExport() {
-    try {
-      const backup = createBackup(new Date())
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `plano-de-corte-backup-${new Date().toISOString().slice(0, 10)}.json`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setDataMessage('Cópia baixada. Guarde o arquivo para restaurar em outro aparelho.')
-    } catch {
-      setDataMessage('Não consegui gerar o arquivo neste navegador.')
-    }
+  async function handleExport() {
+    const result = await saveFile(
+      `plano-de-corte-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(createBackup(new Date()), null, 2),
+      'application/json',
+    )
+    if (result === 'saved') setDataMessage('Cópia baixada. Guarde o arquivo para restaurar em outro aparelho.')
+    else if (result === 'failed') setDataMessage('Não consegui gerar o arquivo neste navegador.')
   }
 
   async function handleImport(event: ChangeEvent<HTMLInputElement>) {

@@ -1710,6 +1710,8 @@
 
 .result-hero__actions .btn {
   flex: 1;
+  min-width: 0;
+  padding: 0 12px;
 }
 
 .sheet-nav {
@@ -2537,4 +2539,57 @@
   .sheet-layout-view__tape {
     stroke: #000000;
   }
+}
+
+/* Lista para a loja */
+.shop-list__text {
+  margin: 0;
+  max-height: 42vh;
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-medium);
+  background: var(--surface-soft);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.shop-list__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shop-list__actions .btn {
+  width: 100%;
+  min-width: 0;
+  padding: 0 8px;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.btn > svg {
+  flex-shrink: 0;
+}
+
+.shop-list__text strong {
+  font-weight: 700;
+}
+
+.shop-list__actions > :first-child {
+  grid-column: 1 / -1;
+  text-decoration: none;
+}
+
+.result-hero__actions .result-hero__fullscreen {
+  flex: 0 0 auto;
+  width: 48px;
+  height: auto;
+  min-height: 44px;
+  border-radius: var(--radius-medium);
+  background: var(--surface-soft);
 }

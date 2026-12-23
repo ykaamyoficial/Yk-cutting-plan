@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileText, Maximize2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText, Maximize2, ShoppingCart } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
@@ -18,6 +18,7 @@ interface SheetCuttingResultProps {
   kerfMm?: number | null
   /** Opens the printed report of the whole order. */
   onOpenReport?: () => void
+  onOpenShopList?: () => void
 }
 
 export interface LayoutGroup {
@@ -130,6 +131,7 @@ export function SheetCuttingResult({
   sheetHeightMm,
   kerfMm,
   onOpenReport,
+  onOpenShopList,
 }: SheetCuttingResultProps) {
   const colorMap = useMemo(() => buildColorMapByKey(result.items, (item) => item.itemId), [result.items])
   const names = useMemo(() => namesOf(result.items), [result.items])
@@ -215,9 +217,18 @@ export function SheetCuttingResult({
               Relatório
             </Button>
           )}
-          <Button variant="secondary" icon={<Maximize2 size={18} />} onClick={() => setFullscreen(current)}>
-            Tela cheia
-          </Button>
+          {onOpenShopList ? (
+            <>
+              <Button variant="secondary" icon={<ShoppingCart size={18} />} onClick={onOpenShopList}>
+                Lista p/ loja
+              </Button>
+              <IconButton icon={<Maximize2 size={20} />} label="Tela cheia" className="result-hero__fullscreen" onClick={() => setFullscreen(current)} />
+            </>
+          ) : (
+            <Button variant="secondary" icon={<Maximize2 size={18} />} onClick={() => setFullscreen(current)}>
+              Tela cheia
+            </Button>
+          )}
         </div>
       </div>
 

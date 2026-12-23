@@ -1,4 +1,4 @@
-import { FileText, Plus } from 'lucide-react'
+import { FileText, Plus, ShoppingCart } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -8,6 +8,8 @@ import { OrderHeader } from '../features/cutting-order/OrderHeader'
 import type { useCuttingOrder } from '../features/cutting-order/useCuttingOrder'
 import { SheetCuttingPlanCard } from '../features/sheet-cutting/SheetCuttingPlanCard'
 import { SheetCuttingReportModal } from '../features/sheet-cutting/SheetCuttingReportModal'
+import { ShopListModal } from '../features/shopping/ShopListModal'
+import { linearShopList, sheetShopList } from '../features/shopping/shopList'
 import type { useSheetCuttingOrder } from '../features/sheet-cutting/useSheetCuttingOrder'
 import { MaterialPicker } from '../premium/MaterialPicker'
 import { PasteMeasuresModal } from '../premium/PasteMeasuresModal'
@@ -47,6 +49,7 @@ export function CutsPage({
   const premium = usePremium()
   const [collapsedPlanIds, setCollapsedPlanIds] = useState<Set<string>>(() => new Set())
   const [isReportOpen, setIsReportOpen] = useState(false)
+  const [isShopListOpen, setIsShopListOpen] = useState(false)
   const [focusPlanId, setFocusPlanId] = useState<string | null>(null)
   const planElementsRef = useRef<Map<string, HTMLElement>>(new Map())
   const [pastePlanId, setPastePlanId] = useState<string | null>(null)
@@ -175,6 +178,7 @@ export function CutsPage({
               onRemovePlan={() => sheet.removePlan(plan.id)}
               onPasteMeasures={() => requirePremium(() => setPastePlanId(plan.id))}
               onOpenReport={() => setIsReportOpen(true)}
+              onOpenShopList={() => setIsShopListOpen(true)}
               onUpdateExtraStocks={(stocks) => sheet.setExtraStocks(plan.id, stocks)}
               onLeftoversApplied={() => sheet.markLeftoversApplied(plan.id)}
               onUpdateEdgeTape={(value) => sheet.setEdgeTape(plan.id, value)}
@@ -218,6 +222,15 @@ export function CutsPage({
           >
             {planType === 'linear' ? 'Gerar relatório de barras' : 'Gerar relatório de chapas'}
           </Button>
+          <Button
+            variant="secondary"
+            icon={<ShoppingCart size={18} />}
+            disabled={!hasCalculatedPlan}
+            onClick={() => setIsShopListOpen(true)}
+            title={!hasCalculatedPlan ? 'Calcule ao menos um plano para montar a lista.' : undefined}
+          >
+            Lista para a loja
+          </Button>
         </div>
       </main>
 
@@ -241,6 +254,14 @@ export function CutsPage({
         <CuttingReportModal open={isReportOpen} order={{ ...linear.order, name: orderName }} onClose={() => setIsReportOpen(false)} />
       ) : (
         <SheetCuttingReportModal open={isReportOpen} order={{ ...sheet.order, name: orderName }} onClose={() => setIsReportOpen(false)} />
+      )}
+
+      {isShopListOpen && (
+        <ShopListModal
+          open
+          list={planType === 'linear' ? linearShopList({ ...linear.order, name: orderName }) : sheetShopList({ ...sheet.order, name: orderName })}
+          onClose={() => setIsShopListOpen(false)}
+        />
       )}
     </>
   )

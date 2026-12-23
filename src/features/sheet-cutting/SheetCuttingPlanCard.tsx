@@ -47,6 +47,7 @@ interface SheetCuttingPlanCardProps {
   onUpdateExtraStocks: (stocks: SheetPlanStock[]) => void
   /** Opens the printed report of the whole order. */
   onOpenReport?: () => void
+  onOpenShopList?: () => void
 }
 
 const SHEET_SIZE_SUGGESTIONS = [
@@ -94,6 +95,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
     onUpdateEdgeTape,
     onUpdateDiscountEdgeTape,
     onOpenReport,
+    onOpenShopList,
   },
   ref,
 ) {
@@ -329,6 +331,7 @@ export const SheetCuttingPlanCard = forwardRef<HTMLElement, SheetCuttingPlanCard
               {plan.calculationStatus === 'calculated' && plan.result && plan.sheetWidthMm && plan.sheetLengthMm && (
                 <SheetCuttingResult
                   onOpenReport={onOpenReport}
+                  onOpenShopList={onOpenShopList}
                   materialName={plan.materialName}
                   result={plan.result}
                   sheetWidthMm={plan.sheetWidthMm}

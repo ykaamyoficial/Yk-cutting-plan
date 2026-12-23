@@ -13,18 +13,20 @@ Ela paga na página do Mercado Pago. O Mercado Pago avisa o site, o site confere
 - **Cancelar:** em Conta. Para as cobranças e mantém o Premium até o fim do mês pago.
 - **Desistir em 7 dias:** em Conta, "Desistir e receber o dinheiro de volta" devolve o último pagamento pelo Mercado Pago e encerra o Premium na hora (CDC art. 49; Decreto 7.962, art. 5).
 
+> **Atenção ao endereço:** o projeto do Cloudflare se chama `plano-de-corte`, mas o endereço dele é **`https://plano-de-corte-37u.pages.dev`** (com `-37u`). Use sempre o endereço que o Cloudflare mostra em **Workers & Pages** > **plano-de-corte**, no topo da página. O endereço sem o `-37u` pode ser de outra pessoa: os links de entrada e os avisos de pagamento iriam para o site dela. Se o projeto for recriado, o endereço muda: troque em todos os lugares deste guia (Supabase, Mercado Pago e `APP_URL`).
+
 ## 0. Antes de ligar
 
 - Revise as páginas **Termos de uso** (`#termos`) e **Política de privacidade** (`#privacidade`). São rascunhos: complete seu nome ou razão social, CPF ou CNPJ e e-mail de atendimento nas variáveis `VITE_SELLER_*` abaixo, e a data de publicação.
-- Aplique no Supabase a migração `supabase/migrations/20261224000000_subscription_v2.sql` (só acrescenta colunas e a tabela de pagamentos). Ela ainda não foi aplicada.
+- A migração `supabase/migrations/20261224000000_subscription_v2.sql` já foi aplicada no Supabase (23/12/2026).
 
 ## 1. Supabase (login e banco de dados)
 
 O projeto **plano-de-corte** já foi criado na organização Ykaamy Pro, na região de São Paulo, com as tabelas deste repositório (`supabase/migrations/`). Endereço: https://supabase.com/dashboard/project/tolrojzggsdihsezgbnl
 
 1. Abra **Authentication** > **URL Configuration**:
-   - **Site URL:** o endereço do site no Cloudflare, por exemplo `https://plano-de-corte.pages.dev`
-   - **Redirect URLs:** clique em **Add URL** e adicione `https://plano-de-corte.pages.dev/**`
+   - **Site URL:** o endereço do site no Cloudflare, por exemplo `https://plano-de-corte-37u.pages.dev`
+   - **Redirect URLs:** clique em **Add URL** e adicione `https://plano-de-corte-37u.pages.dev/**`
 2. Abra **Project Settings** > **API Keys**. A **Secret key** você mesmo cola no Cloudflare (passo 3). Ela nunca vai no site nem no chat. As duas informações públicas já estão aqui:
    - **Project URL:** `https://tolrojzggsdihsezgbnl.supabase.co`
    - **Publishable key:** `sb_publishable_yDdUxnFqKaqkhYUOoOcr8g_bbSiLsAm`
@@ -35,7 +37,7 @@ O projeto **plano-de-corte** já foi criado na organização Ykaamy Pro, na regi
 2. Entre em https://www.mercadopago.com.br/developers/panel/app e clique em **Criar aplicação**. Escolha **Pagamentos online** e marque **Checkout Pro** e **Assinaturas**.
 3. Na aplicação, abra **Credenciais de teste** e copie o **Access Token** de teste. Ele não cobra ninguém.
 4. Abra **Webhooks** > **Configurar notificações**, no modo de teste:
-   - **URL:** `https://plano-de-corte.pages.dev/api/mercadopago-webhook`
+   - **URL:** `https://plano-de-corte-37u.pages.dev/api/mercadopago-webhook`
    - **Eventos:** marque **Pagamentos** e **Planos e assinaturas** (o segundo traz as cobranças do mensal).
    - Salve e copie a **Assinatura secreta**.
 5. Teste com os cartões de teste do Mercado Pago. Quando estiver certo, repita os passos 3 e 4 no **modo produção** (Access Token de **Credenciais de produção** e webhook de produção). A partir daí a cobrança é real.
@@ -44,7 +46,7 @@ O projeto **plano-de-corte** já foi criado na organização Ykaamy Pro, na regi
 
 O GitHub Pages mostra só a parte grátis, porque não roda as funções do servidor (`functions/`). O Premium precisa do Cloudflare Pages.
 
-1. Em https://dash.cloudflare.com abra **Workers & Pages** > **Create** > **Pages** > **Connect to Git** e escolha o repositório `ykaamyoficial/Yk-cutting-plan`, ramo `main`.
+1. O projeto `plano-de-corte` já existe, mas ainda não está ligado ao GitHub. Em https://dash.cloudflare.com abra **Workers & Pages** > **Create** > **Pages** > **Import an existing Git repository** > **Connect GitHub**, escolha **ykaamyoficial**, marque **Only select repositories** e só `Yk-cutting-plan`. Depois disso, o projeto pode ser ligado ao repositório, ramo `main`.
 2. **Build command:** `npm run build` · **Build output directory:** `dist`.
 3. Abra **Settings** > **Variables and Secrets** e clique em **Add** para cada linha. Os do tipo Secret você mesmo cola, direto do Supabase e do Mercado Pago:
 
@@ -56,7 +58,7 @@ O GitHub Pages mostra só a parte grátis, porque não roda as funções do serv
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key do Supabase | Secret |
 | `MP_ACCESS_TOKEN` | Access Token do Mercado Pago (teste, depois produção) | Secret |
 | `MP_WEBHOOK_SECRET` | Assinatura secreta do webhook | Secret |
-| `APP_URL` | `https://plano-de-corte.pages.dev` | Text |
+| `APP_URL` | `https://plano-de-corte-37u.pages.dev` | Text |
 | `PREMIUM_PRICE_MONTHLY_BRL` | `19.90` | Text |
 | `PREMIUM_PRICE_YEARLY_BRL` | `199` | Text |
 | `PREMIUM_PROMO_YEARLY_BRL` | `179` | Text |
@@ -84,4 +86,4 @@ O GitHub Pages mostra só a parte grátis, porque não roda as funções do serv
 - `functions/api/subscription/cancel.ts`: cancelar e desistir com o dinheiro de volta
 - `supabase/migrations/20261222000000_premium.sql`: tabelas e regras de acesso
 - `supabase/migrations/20261223000000_leftovers.sql`: tabela da lista de sobras (Premium). Já aplicada.
-- `supabase/migrations/20261224000000_subscription_v2.sql`: planos, prazo de acesso e pagamentos. Ainda não aplicada.
+- `supabase/migrations/20261224000000_subscription_v2.sql`: planos, prazo de acesso e pagamentos. Já aplicada.

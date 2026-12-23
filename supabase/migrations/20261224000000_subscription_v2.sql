@@ -1,5 +1,5 @@
 -- Assinatura v2: planos mensal e anual, Pix de pagamento único, prazo de acesso e reembolso em 7 dias.
--- Só acrescenta colunas e uma tabela; não apaga nada. Ainda NÃO aplicada: espera o sim do Henrique.
+-- Só acrescenta colunas e uma tabela; não apaga nada. Aplicada em 2026-12-23 com o sim do Henrique.
 
 alter table public.subscriptions
   add column if not exists plan text check (plan in ('monthly', 'yearly')),

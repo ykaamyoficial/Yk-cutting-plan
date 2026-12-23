@@ -75,7 +75,11 @@ export function SheetCuttingResult({ materialName, result, sheetWidthMm, sheetHe
       </div>
 
       {result.utilizationPercentage < 100 && (
-        <p className="plan-result__note">Plano otimizado — melhor plano encontrado entre as estratégias testadas.</p>
+        <p className="plan-result__note">
+          {result.optimizationStatus === 'proven_minimum'
+            ? 'Este é o menor número de chapas possível para estas peças.'
+            : 'Melhor plano encontrado dentro do tempo de cálculo.'}
+        </p>
       )}
 
       <div className="plan-section">

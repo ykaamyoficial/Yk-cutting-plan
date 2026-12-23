@@ -1,4 +1,4 @@
-import { optimizeSheetCut } from '../../domain/sheet-cutting/optimizeSheetCut'
+import { runSheetCut } from '../../workers/runCutting'
 import { validateSheetPlan } from '../../domain/sheet-cutting/validation'
 import type { SheetCutItem, SheetCuttingItem, SheetCuttingOrder, SheetCuttingPlan } from '../../domain/sheet-cutting/types'
 import { createId } from '../../shared/utils/id'
@@ -142,7 +142,7 @@ export function useSheetCuttingOrder() {
     setOrder((prev) => ({ ...prev, plans: prev.plans.filter((plan) => plan.id !== planId) }))
   }
 
-  function calculatePlan(planId: string) {
+  async function calculatePlan(planId: string): Promise<void> {
     const plan = order.plans.find((p) => p.id === planId)
     if (!plan) return
 
@@ -155,7 +155,7 @@ export function useSheetCuttingOrder() {
     })
 
     try {
-      const output = optimizeSheetCut({
+      const output = await runSheetCut({
         sheetWidthMm: plan.sheetWidthMm as number,
         sheetHeightMm: plan.sheetLengthMm as number,
         kerfMm: plan.kerfMm as number,
@@ -169,7 +169,13 @@ export function useSheetCuttingOrder() {
         ),
       })
 
-      updatePlan(planId, (current) => ({ ...current, result: output, calculationStatus: 'calculated' }))
+      // The search runs in the background: if the plan was edited meanwhile, the result is out of date.
+      const snapshot = JSON.stringify([plan.sheetWidthMm, plan.sheetLengthMm, plan.kerfMm, plan.allowRotation, plan.items])
+      updatePlan(planId, (current) =>
+        JSON.stringify([current.sheetWidthMm, current.sheetLengthMm, current.kerfMm, current.allowRotation, current.items]) === snapshot
+          ? { ...current, result: output, calculationStatus: 'calculated' }
+          : { ...current, result: output, calculationStatus: 'changed' },
+      )
     } catch (error) {
       console.error('Falha ao calcular o plano de corte de chapas:', error)
       updatePlan(planId, (current) => ({ ...current, result: null, calculationStatus: 'error' }))

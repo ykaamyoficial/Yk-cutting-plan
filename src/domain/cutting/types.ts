@@ -60,6 +60,8 @@ export interface OptimizeLinearCutInput {
 
 export interface OptimizeLinearCutOutput {
   requiredStockCount: number
+  /** Proven minimum number of bars for this order (no plan can use fewer). */
+  lowerBoundStockCount?: number
   bars: CuttingBarResult[]
   optimizationStatus: OptimizationStatus
   calculationTimeMs: number

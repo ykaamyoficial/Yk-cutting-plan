@@ -1,0 +1,35 @@
+# Benchmark do motor de corte
+
+Casos em `src/tests/fixtures/engineCases.json` (gerados por `make_cases.py`, com semente fixa).
+
+Rodar o motor atual:
+
+```
+TIME_LIMIT_MS=3000 BENCH_OUT=/tmp/novo.json npx vitest run --config bench/vitest.config.ts
+```
+
+Rodar outra versão do motor (por exemplo uma cópia antiga de `src/domain`): `ENGINE_DIR=/caminho/para/domain`.
+
+Resultado em 23/12/2026 (barras usadas; o limite é o mínimo possível provado):
+
+| Caso | Antes | Almox+ (heurística) | Agora | Mínimo |
+| --- | --- | --- | --- | --- |
+| portao-metalon | 15 | 15 | 15 | 15 |
+| estrutura-galpao | 36 | 36 | 36 | 36 |
+| moveis-tubo | 28 | 27 | 27 | 27 |
+| pedido-grande | 106 | 106 | 104 | 104 |
+| barra-12m | 35 | 34 | 34 | 34 |
+| perto-da-metade | 21 | 21 | 21 | 21 |
+| aleatorio-50 | 15 | 15 | 15 | 15 |
+| aleatorio-150 | 35 | 35 | 35 | 35 |
+| trincas-perfeitas | 28 | 26 | 25 | 25 |
+| pares-perfeitos | 30 | 30 | 30 | 30 |
+| armario-cozinha (chapas) | 4 | 4 | 4 | 4 |
+| laser-aco (chapas) | 5 | 5 | 5 | 5 |
+| sem-girar (chapas) | 4 | 4 | 4 | 4 |
+| muitas-pequenas (chapas) | 2 | 2 | 2 | 2 |
+| cortes-perfeitos (chapas) | 7 | 7 | 7 | 6 |
+
+"Antes" travava a tela por 5 s em 4 casos de barras. Agora o cálculo roda num Web Worker, com 3 s de limite para barras e 2 s para chapas.
+
+Métodos: limites de Martello-Toth (L2) e da relaxação linear por geração de colunas (Gilmore-Gomory), arredondamento da solução linear, correção sequencial de valores (Mukhacheva e Belov), eliminação de barras e montagem por padrões do motor do Almox+, e busca exata por bin completion (Korf). Nas chapas: MaxRects com várias regras, a eliminação do Almox+ e reinícios aleatórios com semente fixa, até o limite de área.

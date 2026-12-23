@@ -41,8 +41,10 @@ export function CuttingPlanResult({ materialName, result }: CuttingPlanResultPro
         <strong>{formatMm(totalLeftoverMm)}</strong>
       </p>
 
-      {result.optimizationStatus === 'best_found' && (
+      {result.optimizationStatus === 'best_found' ? (
         <p className="plan-result__note">Foi gerado o melhor plano encontrado dentro do tempo de cálculo.</p>
+      ) : (
+        <p className="plan-result__note">Este é o menor número de barras possível para estas peças.</p>
       )}
 
       <div className="plan-result__bars">

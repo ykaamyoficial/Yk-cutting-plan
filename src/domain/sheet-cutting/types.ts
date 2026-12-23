@@ -94,10 +94,17 @@ export interface OptimizeSheetCutInput {
   sheetHeightMm: number
   kerfMm: number
   items: SheetCutItem[]
+  /** Time budget for the search, in milliseconds. */
+  timeLimitMs?: number
 }
 
 export interface OptimizeSheetCutOutput {
   requiredSheetCount: number
+  /** Proven minimum number of sheets (area and large-piece bounds). */
+  lowerBoundSheetCount?: number
+  /** proven_minimum when the plan reaches the lower bound. */
+  optimizationStatus?: 'proven_minimum' | 'best_found'
+  calculationTimeMs?: number
   sheets: OptimizedSheetLayout[]
   requestedPieceCount: number
   placedPieceCount: number

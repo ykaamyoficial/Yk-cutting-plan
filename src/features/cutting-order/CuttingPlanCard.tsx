@@ -26,7 +26,7 @@ interface CuttingPlanCardProps {
   onAddItem: () => string
   onUpdateItem: (itemId: string, partial: Partial<Omit<CuttingItem, 'id'>>) => void
   onRemoveItem: (itemId: string) => void
-  onCalculate: () => void
+  onCalculate: () => void | Promise<void>
   onRemovePlan: () => void
   /** Premium extras rendered under the material name (saved materials). */
   materialSlot?: ReactNode
@@ -80,15 +80,10 @@ export const CuttingPlanCard = forwardRef<HTMLElement, CuttingPlanCardProps>(fun
   const measureCount = plan.items.filter((item) => item.lengthMm !== null || item.quantity !== null).length
 
   function handleCalculateClick() {
+    if (isCalculating) return
     setIsCalculating(true)
-    // defer the (synchronous, potentially slow) optimizer call by a tick so
-    // the "Calculando..." state actually paints before it runs
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        onCalculate()
-        setIsCalculating(false)
-      }, 0)
-    })
+    // The optimizer runs in a Web Worker, so the page keeps responding while it searches.
+    void Promise.resolve(onCalculate()).finally(() => setIsCalculating(false))
   }
 
   function handleRequestRemove() {

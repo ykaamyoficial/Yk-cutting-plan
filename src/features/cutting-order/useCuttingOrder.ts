@@ -1,4 +1,4 @@
-import { optimizeLinearCut } from '../../domain/cutting/optimizer'
+import { runLinearCut } from '../../workers/runCutting'
 import { validatePlan } from '../../domain/cutting/validation'
 import type { CuttingItem, CuttingOrder, CuttingPlan, CuttingPlanResult } from '../../domain/cutting/types'
 import { createId } from '../../shared/utils/id'
@@ -119,7 +119,7 @@ export function useCuttingOrder() {
     setOrder((prev) => ({ ...prev, plans: prev.plans.filter((plan) => plan.id !== planId) }))
   }
 
-  function calculatePlan(planId: string) {
+  async function calculatePlan(planId: string): Promise<void> {
     const plan = order.plans.find((p) => p.id === planId)
     if (!plan) return
 
@@ -134,7 +134,7 @@ export function useCuttingOrder() {
     const totalRequestedPieces = validItems.reduce((sum, item) => sum + (item.quantity ?? 0), 0)
 
     try {
-      const output = optimizeLinearCut({
+      const output = await runLinearCut({
         stockLengthMm: plan.stockLengthMm as number,
         kerfMm: plan.kerfMm as number,
         items: validItems.map((item) => ({
@@ -153,7 +153,13 @@ export function useCuttingOrder() {
         calculationTimeMs: output.calculationTimeMs,
       }
 
-      updatePlan(planId, (current) => ({ ...current, result, calculationStatus: 'calculated' }))
+      // The search runs in the background: if the plan was edited meanwhile, the result is out of date.
+      const snapshot = JSON.stringify([plan.stockLengthMm, plan.kerfMm, plan.items])
+      updatePlan(planId, (current) =>
+        JSON.stringify([current.stockLengthMm, current.kerfMm, current.items]) === snapshot
+          ? { ...current, result, calculationStatus: 'calculated' }
+          : { ...current, result, calculationStatus: 'changed' },
+      )
     } catch (error) {
       console.error('Falha ao calcular o plano de corte:', error)
       updatePlan(planId, (current) => ({ ...current, result: null, calculationStatus: 'error' }))

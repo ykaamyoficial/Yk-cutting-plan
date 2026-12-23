@@ -1,8 +1,16 @@
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { canRefund, DEFAULT_PRICES, displayState, isActive, PIX_PLANS, type PlanId, type PlanPrices, type SubscriptionRecord } from '../../functions/_lib/plans'
+import { authErrorFromUrl, authErrorMessage, cleanAuthErrorFromUrl, fetchAuthProviders, NO_PROVIDERS, signInMethod, type AuthProviders } from './auth'
 import { PremiumContext, type PremiumState } from './premiumState'
-import { isPremiumConfigured, supabase } from './supabaseClient'
+import { EMAIL_SIGN_IN_HIDDEN, isPremiumConfigured, supabase, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from './supabaseClient'
+
+/** The page the person was on before leaving for Google, to come back to it. */
+const RETURN_KEY = 'plano-de-corte:voltar-apos-entrar'
+
+function siteAddress(): string {
+  return window.location.origin + window.location.pathname
+}
 
 async function postWithSession(path: string, body: unknown): Promise<{ ok: boolean; body: Record<string, unknown> }> {
   if (!supabase) return { ok: false, body: { error: 'O Premium ainda não está disponível.' } }
@@ -27,6 +35,8 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
   const [loading, setLoading] = useState(isPremiumConfigured)
   const [prices, setPrices] = useState<PlanPrices>(DEFAULT_PRICES)
   const [pixPlans, setPixPlans] = useState<readonly PlanId[]>(PIX_PLANS)
+  const [providers, setProviders] = useState<AuthProviders>(NO_PROVIDERS)
+  const [authNotice, setAuthNotice] = useState<string | null>(null)
   // Access ends by the clock (no notice comes when a paid month runs out), so look again every minute.
   const [now, setNow] = useState(() => new Date())
 
@@ -34,6 +44,18 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    if (!isPremiumConfigured || !SUPABASE_URL || !SUPABASE_PUBLIC_KEY) return
+    void fetchAuthProviders(SUPABASE_URL, SUPABASE_PUBLIC_KEY, EMAIL_SIGN_IN_HIDDEN).then(setProviders)
+    // An expired or used link, or Google cancelled, comes back as error=... in the address.
+    const notice = authErrorFromUrl(window.location.href)
+    if (notice) {
+      setAuthNotice(notice)
+      window.history.replaceState(null, '', cleanAuthErrorFromUrl(window.location.href))
+      onOpenPremium()
+    }
+  }, [onOpenPremium])
 
   useEffect(() => {
     if (!isPremiumConfigured) return
@@ -68,8 +90,13 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
       await refreshSubscription()
       if (active) setLoading(false)
     })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
+      if (event === 'SIGNED_IN') {
+        const back = window.sessionStorage.getItem(RETURN_KEY)
+        window.sessionStorage.removeItem(RETURN_KEY)
+        if (back && back !== window.location.hash) window.location.hash = back
+      }
       void refreshSubscription()
     })
     return () => {
@@ -83,6 +110,11 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
       configured: isPremiumConfigured,
       loading,
       email: session?.user.email ?? null,
+      displayName: (session?.user.user_metadata?.full_name as string | undefined) ?? (session?.user.user_metadata?.name as string | undefined) ?? null,
+      signInMethod: session ? signInMethod(session.user.app_metadata?.provider as string | undefined) : null,
+      providers,
+      authNotice,
+      clearAuthNotice: () => setAuthNotice(null),
       status: subscription?.status ?? 'none',
       subscription,
       display: displayState(subscription, now),
@@ -90,13 +122,22 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
       prices,
       pixPlans,
       canRefund: canRefund(subscription, now),
-      async sendLoginLink(email) {
+      async sendCode(email) {
         if (!supabase) return { error: 'O Premium ainda não está disponível.' }
-        const { error } = await supabase.auth.signInWithOtp({
-          email,
-          options: { emailRedirectTo: window.location.origin + window.location.pathname },
-        })
-        return { error: error ? 'Não consegui enviar o link. Confira o e-mail e tente de novo.' : null }
+        const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: siteAddress() } })
+        return { error: authErrorMessage(error, providers.google) }
+      },
+      async verifyCode(email, code) {
+        if (!supabase) return { error: 'O Premium ainda não está disponível.' }
+        const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
+        if (!error) setAuthNotice(null)
+        return { error: authErrorMessage(error, providers.google) }
+      },
+      async signInWithGoogle() {
+        if (!supabase) return { error: 'O Premium ainda não está disponível.' }
+        window.sessionStorage.setItem(RETURN_KEY, window.location.hash || '#inicio')
+        const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: siteAddress() } })
+        return { error: authErrorMessage(error, false) }
       },
       async signOut() {
         await supabase?.auth.signOut()
@@ -128,7 +169,7 @@ export function PremiumProvider({ children, onOpenPremium }: { children: ReactNo
       refreshSubscription,
       openPremium: onOpenPremium,
     }),
-    [loading, session, subscription, now, prices, pixPlans, refreshSubscription, onOpenPremium],
+    [loading, session, subscription, now, prices, pixPlans, providers, authNotice, refreshSubscription, onOpenPremium],
   )
 
   return <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>

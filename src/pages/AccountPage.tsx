@@ -1,5 +1,5 @@
 import { saveFile } from '../shared/saveFile'
-import { Download, LogOut, Mail, Trash2, Upload, UserRound } from 'lucide-react'
+import { Download, LogOut, Trash2, Upload, UserRound } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
@@ -26,6 +26,7 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [dataMessage, setDataMessage] = useState<string | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
 
   async function handleExport() {
     const result = await saveFile(
@@ -74,19 +75,36 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
             <p className="panel__hint">Carregando sua conta...</p>
           ) : premium.email ? (
             <>
-              <p className="panel__lead">{premium.email}</p>
+              <div className="account-who">
+                <span className="account-who__avatar" aria-hidden="true">
+                  {(premium.displayName ?? premium.email).trim().charAt(0).toUpperCase()}
+                </span>
+                <div>
+                  {premium.displayName && <p className="account-who__name">{premium.displayName}</p>}
+                  <p className={premium.displayName ? 'account-who__how' : 'account-who__name'}>{premium.email}</p>
+                  <p className="account-who__how">
+                    {premium.signInMethod === 'google' ? 'Entrou com o Google' : premium.signInMethod === 'email' ? 'Entrou com código por e-mail' : 'Conta conectada'}
+                  </p>
+                </div>
+              </div>
+              <p className="panel__hint">
+                As ordens e materiais deste aparelho continuam aqui, com ou sem conta.
+                {premium.isPremium ? ' Para guardar uma ordem na nuvem, abra Ordens e toque em Na nuvem.' : ' Com o Premium, você também guarda na nuvem e abre em qualquer aparelho.'}
+              </p>
               <div className="panel__actions">
-                <Button variant="secondary" icon={<LogOut size={16} />} onClick={() => void premium.signOut()}>
+                <Button variant="secondary" icon={<LogOut size={16} />} onClick={() => setConfirmSignOut(true)}>
                   Sair da conta
                 </Button>
               </div>
             </>
           ) : (
             <>
-              <p className="panel__hint">Entre com o seu e-mail para usar a nuvem e o Premium. Você recebe um link, sem senha.</p>
+              <p className="panel__hint">
+                Entre com o Google ou com um código no e-mail, sem senha. Suas ordens deste aparelho continuam aqui quando você entra.
+              </p>
               <div className="panel__actions">
-                <Button variant="primary" icon={<Mail size={16} />} onClick={premium.openPremium}>
-                  Entrar com e-mail
+                <Button variant="primary" icon={<UserRound size={16} />} onClick={premium.openPremium}>
+                  Entrar ou criar conta
                 </Button>
               </div>
             </>
@@ -277,6 +295,17 @@ export function AccountPage({ savedOrderCount }: { savedOrderCount: number }) {
           window.location.reload()
         }}
         onCancel={() => setConfirmClear(false)}
+      />
+      <ConfirmDialog
+        open={confirmSignOut}
+        title="Sair da conta?"
+        description="As ordens e os materiais salvos neste aparelho continuam aqui. O que está na nuvem fica guardado e volta quando você entrar de novo."
+        confirmLabel="Sair"
+        onConfirm={() => {
+          setConfirmSignOut(false)
+          void premium.signOut()
+        }}
+        onCancel={() => setConfirmSignOut(false)}
       />
     </div>
   )

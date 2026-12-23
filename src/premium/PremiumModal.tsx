@@ -1,11 +1,12 @@
-import { Check, Crown, Mail, X } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { Check, Crown, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Button } from '../components/ui/Button'
 import { IconButton } from '../components/ui/IconButton'
 import { Modal } from '../components/ui/Modal'
 import { IS_PREVIEW, MP_PUBLIC_KEY } from './config'
 import { CardForm } from './CardForm'
 import { PlanPicker } from './PlanPicker'
+import { SignInPanel } from './SignInPanel'
 import { formatDate, formatPrice, usePremium, type PlanId } from './premiumState'
 
 
@@ -35,8 +36,6 @@ interface PremiumModalProps {
 
 export function PremiumModal({ open, onClose }: PremiumModalProps) {
   const premium = usePremium()
-  const [email, setEmail] = useState('')
-  const [linkSentTo, setLinkSentTo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [plan, setPlan] = useState<PlanId>('yearly')
@@ -47,16 +46,6 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
     window.addEventListener('hashchange', onClose)
     return () => window.removeEventListener('hashchange', onClose)
   }, [open, onClose])
-
-  async function handleSendLink(event: FormEvent) {
-    event.preventDefault()
-    setBusy(true)
-    setError(null)
-    const result = await premium.sendLoginLink(email.trim())
-    setBusy(false)
-    if (result.error) setError(result.error)
-    else setLinkSentTo(email.trim())
-  }
 
   async function handleSubscribe() {
     setBusy(true)
@@ -111,36 +100,7 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
 
         {premium.configured && premium.loading && <p className="premium-modal__note">Carregando sua conta...</p>}
 
-        {premium.configured && !premium.loading && !premium.email && (
-          linkSentTo ? (
-            <p className="premium-modal__note">
-              Enviei um link de acesso para <strong>{linkSentTo}</strong>. Abra o e-mail neste aparelho e clique no link para
-              entrar.
-            </p>
-          ) : (
-            <form className="premium-modal__form" onSubmit={handleSendLink}>
-              <label className="field" htmlFor="premium-email">
-                <span className="field__label">Seu e-mail</span>
-                <div className="form-control-wrapper">
-                  <input
-                    id="premium-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    className="form-control"
-                    placeholder="voce@empresa.com.br"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                  />
-                </div>
-              </label>
-              <Button type="submit" variant="primary" icon={<Mail size={16} />} loading={busy} loadingLabel="Enviando...">
-                Receber link de acesso
-              </Button>
-              <p className="premium-modal__hint">Sem senha: você entra pelo link que chega no seu e-mail.</p>
-            </form>
-          )
-        )}
+        {premium.configured && !premium.loading && !premium.email && <SignInPanel />}
 
         {premium.configured && !premium.loading && premium.email && !premium.isPremium && (
           <div className="premium-modal__account">

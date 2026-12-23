@@ -26,10 +26,57 @@ O projeto **plano-de-corte** já foi criado na organização Ykaamy Pro, na regi
 
 1. Abra **Authentication** > **URL Configuration**:
    - **Site URL:** o endereço do site no Cloudflare, por exemplo `https://plano-de-corte-37u.pages.dev`
-   - **Redirect URLs:** clique em **Add URL** e adicione `https://plano-de-corte-37u.pages.dev/**`
+   - **Redirect URLs:** clique em **Add URL** e adicione `https://plano-de-corte-37u.pages.dev/**` e `https://assinatura.plano-de-corte-37u.pages.dev/**`
+   - Sem isso, o link do e-mail abre `localhost:3000` e não funciona (aconteceu em 23/12).
 2. Abra **Project Settings** > **API Keys**. A **Secret key** você mesmo cola no Cloudflare (passo 3). Ela nunca vai no site nem no chat. As duas informações públicas já estão aqui:
    - **Project URL:** `https://tolrojzggsdihsezgbnl.supabase.co`
    - **Publishable key:** `sb_publishable_yDdUxnFqKaqkhYUOoOcr8g_bbSiLsAm`
+
+## 1b. Entrar e criar conta
+
+A tela de entrar tem duas formas, sem senha, e mostra só as que estão ligadas:
+
+1. **Continuar com o Google** (primeiro): um toque no celular, sem esperar e-mail. Aparece sozinho quando o Google é ligado no Supabase.
+2. **Código no e-mail**: a pessoa digita o código de 6 números no site. Funciona mesmo quando o e-mail abre em outro aplicativo, o que acontece com o link.
+
+Senha ficou de fora: dá mais trabalho a quem chega e ainda precisa de e-mail para trocar a senha esquecida. Apple e Facebook também: a Apple cobra uma conta de desenvolvedor paga e o Facebook pede verificação da empresa.
+
+### O e-mail do Supabase não chega nos clientes
+
+O envio de e-mail que vem com o Supabase só manda para quem é da equipe da organização no Supabase, e no máximo **2 e-mails por hora** (documentação do Supabase, 22/12/2026). Os outros recebem o erro "Email address not authorized", e o site mostra: "Ainda não consigo mandar e-mail para esse endereço. Entre com o Google".
+
+Caminhos sem custo:
+- **Abrir só com o Google** no começo: no Cloudflare, ambiente **Produção**, crie `VITE_AUTH_EMAIL` = `off` (Texto). O código por e-mail some até você ligar um serviço de envio.
+- **Serviço de envio próprio (SMTP)**, em Supabase > **Authentication** > **Emails** > **SMTP Settings**. Gratuitos: Brevo (300 e-mails por dia; aceita confirmar só o seu e-mail como remetente, mas e-mail de Gmail enviado por outro serviço tende a cair no Spam) e Resend (3.000 por mês; pede um domínio próprio verificado). Com SMTP próprio, o remetente passa a ser "Plano de Corte" em vez de "Supabase Auth".
+
+### E-mail em português
+
+Em Supabase > **Authentication** > **Emails** > **Templates**, cole o mesmo texto em **Confirm sign up** e em **Magic link** (quem chega pela primeira vez recebe o primeiro; quem volta recebe o segundo):
+
+**Subject:** `Seu código do Plano de Corte`
+
+**Body (HTML):**
+
+```html
+<h2>Seu código para entrar no Plano de Corte</h2>
+<p>Digite este código no site para entrar ou criar sua conta:</p>
+<p style="font-size:32px;font-weight:700;letter-spacing:6px;margin:16px 0">{{ .Token }}</p>
+<p>O código vale por 1 hora e só funciona uma vez. Se pedir outro, use sempre o mais novo.</p>
+<p>Se você não pediu este código, pode ignorar este e-mail.</p>
+<p style="color:#666;font-size:13px">Plano de Corte · gerador de plano de corte de barras e chapas</p>
+```
+
+O texto não tem link de propósito: o código funciona em qualquer navegador.
+
+### Google (passos seus)
+
+1. Abra https://console.cloud.google.com/projectcreate e crie o projeto **Plano de Corte**.
+2. Abra https://console.cloud.google.com/auth/branding e toque em **Get started**. **App name:** Plano de Corte. **User support email:** o seu. **Audience:** External. **Contact information:** o seu e-mail. Aceite a política de dados do usuário do Google e toque em **Create**.
+3. Abra https://console.cloud.google.com/auth/clients e toque em **Create client**. **Application type:** Web application. **Name:** Plano de Corte. Em **Authorized JavaScript origins**, adicione `https://plano-de-corte-37u.pages.dev` e `https://assinatura.plano-de-corte-37u.pages.dev`. Em **Authorized redirect URIs**, adicione `https://tolrojzggsdihsezgbnl.supabase.co/auth/v1/callback`. Toque em **Create** e deixe o **Client ID** e o **Client secret** abertos.
+4. Abra https://supabase.com/dashboard/project/tolrojzggsdihsezgbnl/auth/providers?provider=Google, ligue **Enable Sign in with Google**, cole o **Client ID** em **Client IDs** e o **Client secret** em **Client Secret (for OAuth)**, e toque em **Save**. Confira que o **Callback URL** dessa tela é o mesmo do passo 3.
+5. Abra https://console.cloud.google.com/auth/audience e toque em **Publish app**. Sem isso, só as contas que você puser como teste conseguem entrar. Com só nome e e-mail (os escopos básicos), o Google não pede verificação.
+
+O botão do Google aparece no site sozinho, sem montar de novo.
 
 ## 2. Mercado Pago (cobrança)
 

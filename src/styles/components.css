@@ -2858,3 +2858,86 @@
   display: grid;
   gap: 8px;
 }
+
+/* Entrar ou criar conta */
+.signin,
+.signin__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.signin__title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.signin__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.signin__code {
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.signin__or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.signin__or::before,
+.signin__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-soft);
+}
+
+.btn--google {
+  min-height: 48px;
+  justify-content: center;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  font-weight: 600;
+}
+
+.btn--google:hover:not(:disabled) {
+  background: #f2f2f2;
+}
+
+.account-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-who__avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.account-who__name {
+  font-weight: 600;
+}
+
+.account-who__how {
+  font-size: 13px;
+  color: var(--text-secondary);
+}

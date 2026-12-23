@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { AuthProviders, SignInMethod } from './auth'
 import type { DisplayState, PayMethod, PlanId, PlanPrices, SubscriptionRecord } from '../../functions/_lib/plans'
 
 export type { DisplayState, PayMethod, PlanId, PlanPrices, SubscriptionRecord }
@@ -9,6 +10,15 @@ export interface PremiumState {
   configured: boolean
   loading: boolean
   email: string | null
+  /** Name from Google, when the person entered with Google. */
+  displayName: string | null
+  /** How the person entered (shown in Conta). */
+  signInMethod: SignInMethod | null
+  /** Ways to enter that are switched on; the others stay hidden. */
+  providers: AuthProviders
+  /** A sign-in problem that came back in the address (expired link, cancelled Google). */
+  authNotice: string | null
+  clearAuthNotice: () => void
   status: SubscriptionStatus
   /** The person's subscription as kept in Supabase (null: never subscribed). */
   subscription: SubscriptionRecord | null
@@ -20,7 +30,11 @@ export interface PremiumState {
   pixPlans: readonly PlanId[]
   /** Still inside the 7 days for all the money back. */
   canRefund: boolean
-  sendLoginLink: (email: string) => Promise<{ error: string | null }>
+  /** Sends a code (6 digits) to the e-mail; it also creates the account on first use. */
+  sendCode: (email: string) => Promise<{ error: string | null }>
+  verifyCode: (email: string, code: string) => Promise<{ error: string | null }>
+  /** Leaves for Google and comes back signed in. */
+  signInWithGoogle: () => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   startCheckout: (plan: PlanId) => Promise<{ error: string | null }>
   /** Monthly plan with Mercado Pago's card form on the site: sends only the card token. */
